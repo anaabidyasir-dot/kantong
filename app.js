@@ -2,7 +2,7 @@
 const KEY='kantong.v1',EXP=['Makan','Transport','Kos & listrik','Kuliah','Hiburan','Lainnya'],INC=['Kiriman orang tua','Kerja sampingan','Beasiswa','Lainnya'];
 const COL=['#e4572e','#2a7de1','#0f8b6d','#d99a0b','#c2467a','#6b7a8f'],DAY=['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
 const col=(c,ty)=>ty==='in'?'#12805f':COL[EXP.includes(c)?EXP.indexOf(c):Array.from(c).reduce((n,x)=>n+x.charCodeAt(0),0)%COL.length];
-const blank=()=>({tx:[],bud:Object.create(null),categories:{out:[...EXP],in:[...INC]},goals:[],debts:[],tasks:[],next:''});
+const blank=()=>({tx:[],bud:Object.create(null),hiddenBudgets:[],categories:{out:[...EXP],in:[...INC]},goals:[],debts:[],tasks:[],next:''});
 const num=v=>{v=Number(v);return Number.isFinite(v)&&v>=0?Math.min(Math.floor(v),1e12):0};
 const str=(v,n=80)=>String(v==null?'':v).slice(0,n);
 const catName=v=>str(v,50).trim();
@@ -23,6 +23,10 @@ function clean(d){
   const stored=Array.isArray(d.categories?.[type])?d.categories[type].filter(x=>typeof x==='string').slice(0,500):defaults;
   b.categories[type]=uniqueCats([...stored,...(type==='out'?Object.keys(b.bud):[]),...b.tx.filter(t=>t.type===type).map(t=>t.cat)]);
   if(!b.categories[type].length)b.categories[type]=[...defaults];
+ }
+ if(Array.isArray(d.hiddenBudgets)){
+  b.hiddenBudgets=uniqueCats(d.hiddenBudgets.filter(x=>typeof x==='string').slice(0,5000)).filter(c=>b.categories.out.includes(c));
+  for(const c of b.hiddenBudgets)delete b.bud[c];
  }
  b.goals=A(d.goals).map((g,i)=>({id:str(g.id,40)||'goal-'+i,name:str(g.name,50).trim(),target:num(g.target),saved:num(g.saved),funded:Math.min(num(g.saved),num(g.funded))})).filter(g=>g.name&&g.target>0);
  b.debts=A(d.debts).map((x,i)=>({id:str(x.id,40)||'debt-'+i,who:str(x.who,50).trim(),amt:num(x.amt),dir:x.dir==='owe'?'owe':'lent',note:str(x.note),done:!!x.done})).filter(x=>x.who&&x.amt>0);
@@ -59,6 +63,13 @@ const sum=(a,ty)=>a.filter(t=>t.type===ty).reduce((s,t)=>s+t.amt,0);
 const balance=()=>sum(S.tx,'in')-sum(S.tx,'out')-S.goals.reduce((total,g)=>total+num(g.funded),0);
 const categoryList=type=>uniqueCats([...S.categories[type],...(type==='out'?Object.keys(S.bud):[]),...S.tx.filter(t=>t.type===type).map(t=>t.cat)]);
 const expenseCats=()=>categoryList('out');
+const budgetCards=()=>expenseCats().filter(c=>!S.hiddenBudgets.includes(c));
+function removeBudget(c){
+ if(!expenseCats().includes(c))return false;
+ delete S.bud[c];
+ if(!S.hiddenBudgets.includes(c))S.hiddenBudgets.push(c);
+ return true;
+}
 function addCategory(type,name){
  const c=catName(name),found=categoryList(type).find(x=>sameCat(x,c));
  if(!c)return {error:'Isi nama kategori.'};
@@ -76,6 +87,7 @@ function setBudget(old,name,value){
   S.tx.forEach(t=>{if(t.type==='out'&&t.cat===old)t.cat=key});
  }
  if(!S.categories.out.includes(key)){if(S.categories.out.length>=500)return 'Jumlah kategori sudah mencapai batas.';S.categories.out.push(key)}
+ S.hiddenBudgets=S.hiddenBudgets.filter(c=>c!==key&&c!==old);
  S.bud[key]=v;return '';
 }
 const $=s=>document.querySelector(s);
@@ -161,18 +173,10 @@ function accountEditor(kind){
  }},h('h2',{id:'dialog-title',class:'dialog-title'},isName?'Ubah nama':'Ubah email'),fld(isName?'Nama':'Email baru',field),isName?'':h('p',{class:'mute sm'},'Perubahan email dapat memerlukan konfirmasi di alamat lama dan baru.'),status,h('div',{class:'acts'},h('button',{type:'button',class:'btn ghost',onclick:()=>d.close()},'Batal'),h('button',{type:'submit',class:'btn'},'Simpan')));
  d.setAttribute('aria-labelledby','dialog-title');d.removeAttribute('aria-label');d.replaceChildren(form);d.showModal();
 }
-function passwordEditor(){
- const user=window.KANTONG_CURRENT_USER;if(!user?.email){toast('Alamat email akun tidak tersedia.');return}
- const d=$('#dq'),status=h('p',{role:'status',class:'account-status'}),form=h('form',{onsubmit:async e=>{
- e.preventDefault();const btn=form.querySelector('button[type=submit]');btn.disabled=true;status.textContent='Mengirim tautan…';
- try{if(window.KANTONG_CURRENT_USER?.id!==user.id)throw Error('Sesi berubah.');const {error}=await window.KantongCloud.client.auth.resetPasswordForEmail(user.email,{redirectTo:location.origin+location.pathname});if(error)throw error;status.textContent='Permintaan dikirim. Periksa kotak masuk atau spam. Buka tautan untuk membuat kata sandi baru.';btn.textContent='Tautan diminta'}catch(error){status.textContent=error.message||'Tautan belum dapat dikirim.';btn.disabled=false}
- }},h('h2',{id:'dialog-title',class:'dialog-title'},'Ubah kata sandi'),h('p',{class:'mute'},'Tautan verifikasi akan dikirim ke '+user.email+'. Kata sandi akun Google tidak ikut berubah.'),status,h('div',{class:'acts'},h('button',{type:'button',class:'btn ghost',onclick:()=>d.close()},'Tutup'),h('button',{type:'submit',class:'btn'},'Kirim tautan')));
- d.setAttribute('aria-labelledby','dialog-title');d.removeAttribute('aria-label');d.replaceChildren(form);d.showModal();
-}
 function accountSettings(){
  const u=window.KANTONG_CURRENT_USER;
  const line=(label,value,fn)=>h('div',{class:'setting-line'},h('div',{},h('span',{class:'mute sm'},label),h('b',{},value)),action('edit','Ubah '+label,fn));
- return h('section',{class:'pn account-settings'},h('h2',{},'Akun'),line('Nama',displayName(),()=>accountEditor('name')),line('Email',u?.email||'Belum tersedia',()=>accountEditor('email')),line('Kata sandi','Ubah melalui tautan email',passwordEditor));
+ return h('section',{class:'pn account-settings'},h('h2',{},'Akun'),line('Nama',displayName(),()=>accountEditor('name')),line('Email',u?.email||'Belum tersedia',()=>accountEditor('email')));
 }
 
 function renderAccount(){
@@ -222,11 +226,11 @@ function budgetEditor(old){
  save();toast('Anggaran disimpan.');});
 }
 V.anggaran=()=>{
- const mt=S.tx.filter(t=>t.date.startsWith(today().slice(0,7))),keys=expenseCats();
+ const mt=S.tx.filter(t=>t.date.startsWith(today().slice(0,7))),keys=budgetCards();
  return h('div',{},head('Anggaran','Atur batas pengeluaran bulanan sesuai kebutuhanmu.',h('button',{class:'btn add-button',onclick:()=>budgetEditor()},ic(IC.plus),'Tambah anggaran')),
- h('div',{class:'cols'},keys.map(c=>{const sp=sum(mt.filter(t=>t.cat===c),'out'),lim=S.bud[c]||0;
- return h('section',{class:'pn budget-card'+(!lim?' budget-unset':'')},h('div',{class:'li2'},h('b',{},c),h('div',{class:'item-actions'},action('edit','Atur anggaran '+c,()=>budgetEditor(c)),lim?action('trash','Hapus batas anggaran '+c,()=>ask('Hapus batas anggaran?', 'Kategori dan riwayat transaksi tetap tersimpan.',()=>{delete S.bud[c];save()})):'')),
- h('p',{class:'budget-value'},rp(sp),h('small',{class:'mute'},lim?' / '+rp(lim):' terpakai')),lim?bar(sp,lim,col(c)):h('div',{class:'bar budget-placeholder','aria-hidden':'true'}),h('p',{class:lim&&sp>lim?'out':'mute sm'},!lim?'Belum diatur':sp>lim?'Melebihi batas '+rp(sp-lim):'Sisa '+rp(lim-sp))) })));
+ h('div',{class:'cols'},keys.length?keys.map(c=>{const sp=sum(mt.filter(t=>t.cat===c),'out'),lim=S.bud[c]||0;
+ return h('section',{class:'pn budget-card'+(!lim?' budget-unset':'')},h('div',{class:'li2'},h('b',{},c),h('div',{class:'item-actions'},action('edit','Atur anggaran '+c,()=>budgetEditor(c)),action('trash','Hapus anggaran '+c,()=>ask('Hapus anggaran '+c+'?', 'Kartu dan batas anggaran akan dihapus. Kategori dan riwayat transaksi tetap tersimpan.',()=>{if(removeBudget(c)){save();toast('Anggaran dihapus.')}})))),
+ h('p',{class:'budget-value'},rp(sp),h('small',{class:'mute'},lim?' / '+rp(lim):' terpakai')),lim?bar(sp,lim,col(c)):h('div',{class:'bar budget-placeholder','aria-hidden':'true'}),h('p',{class:lim&&sp>lim?'out':'mute sm'},!lim?'Belum diatur':sp>lim?'Melebihi batas '+rp(sp-lim):'Sisa '+rp(lim-sp))) }):empty('Belum ada anggaran. Pilih Tambah anggaran untuk membuat kartu baru.')));
 };
 
 function goalEditor(g){
@@ -243,7 +247,7 @@ function deposit(g){
  const item=S.goals.find(x=>x.id===g.id),v=num(amount.value);if(!item||!v||v>balance()||item.saved+v>1e12){toast('Nominal melebihi saldo atau batas tabungan.');return false}
  item.saved+=v;item.funded=num(item.funded)+v;save();toast('Setoran berhasil dicatat.');},'Setor');
 }
-V.tabungan=()=>h('div',{},head('Tabungan','Pisahkan saldo untuk targetmu.',h('button',{class:'btn add-button',onclick:()=>goalEditor()},ic(IC.plus),'Tambah target')),
+V.tabungan=()=>h('div',{},head('Tabungan','Kelola target tabungan dan pantau progresnya.',h('button',{class:'btn add-button',onclick:()=>goalEditor()},ic(IC.plus),'Tambah target')),
  h('div',{class:'cols'},S.goals.length?S.goals.map(g=>{const p=Math.round(g.saved/g.target*100);return h('section',{class:'pn'},h('div',{class:'li2'},h('b',{},g.name),h('div',{class:'item-actions'},action('edit','Edit target '+g.name,()=>goalEditor(g)),action('trash','Hapus target '+g.name,()=>ask('Hapus target?',num(g.funded)?rp(g.funded)+' akan kembali ke saldo. Setoran lama tidak dihitung ulang.':'Target ini akan dihapus.',()=>del('goals',g.id))))),h('p',{class:'pct'},p+'%'),bar(g.saved,g.target),h('p',{class:'mute sm'},rp(g.saved)+' dari '+rp(g.target)),h('button',{class:'btn ghost',onclick:()=>deposit(g)},'Setor'))}):empty('Belum ada target tabungan.')));
 
 function editDebt(x){
@@ -281,7 +285,7 @@ V.setting=()=>{
 const NAV=[['beranda','Beranda'],['transaksi','Transaksi'],['anggaran','Anggaran'],['tabungan','Tabungan'],['utang','Utang'],['myspace','MySpace'],['setting','Setting']];
 function route(){
  if(typeof window.cleanupMySpace==='function'){window.cleanupMySpace();window.cleanupMySpace=null;}
- const hash=location.hash.slice(1),requested=['data','profil'].includes(hash)?'setting':hash;
+ const hash=location.hash.slice(1),requested=['data','profil'].includes(hash)?'setting':/^(ask[-_ ]?space)$/i.test(hash)?'beranda':hash;
  const k=Object.prototype.hasOwnProperty.call(V,requested)?requested:'beranda';
  $('#nav').replaceChildren(...NAV.map(([id,l])=>h('a',{href:'#'+id,'aria-current':id===k?'page':'false'},ic(id==='setting'?ICON.settings:IC[id]),l)));
  $('#main').replaceChildren(V[k]());
