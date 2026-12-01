@@ -1,0 +1,106 @@
+/* Financial data model, validation and local persistence. Shared by classic deferred scripts. */
+'use strict';
+const KEY='kantong.v1',EXP=['Makan','Transport','Kos & listrik','Kuliah','Hiburan','Lainnya'],INC=['Kiriman orang tua','Kerja sampingan','Beasiswa','Lainnya'];
+const COL=['#e4572e','#2a7de1','#0f8b6d','#d99a0b','#c2467a','#6b7a8f'],DAY=['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+const col=(c,ty)=>ty==='in'?'#12805f':COL[EXP.includes(c)?EXP.indexOf(c):Array.from(c).reduce((n,x)=>n+x.charCodeAt(0),0)%COL.length];
+const blank=()=>({tx:[],bud:Object.create(null),hiddenBudgets:[],categories:{out:[...EXP],in:[...INC]},goals:[],debts:[],tasks:[],next:''});
+const num=v=>{v=Number(v);return Number.isFinite(v)&&v>=0?Math.min(Math.floor(v),1e12):0};
+const str=(v,n=80)=>String(v==null?'':v).slice(0,n);
+const catName=v=>str(v,50).trim();
+const sameCat=(a,b)=>a.toLocaleLowerCase('id-ID')===b.toLocaleLowerCase('id-ID');
+const uniqueCats=values=>[...new Set(values.map(catName).filter(Boolean))];
+const dt=v=>{if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return '';const d=new Date(v+'T00:00:00');return Number.isNaN(d.getTime())||d.getFullYear()!==Number(v.slice(0,4))||d.getMonth()+1!==Number(v.slice(5,7))||d.getDate()!==Number(v.slice(8,10))?'':v};
+function clean(d){
+ const b=blank();
+ if(!d||typeof d!=='object'||Array.isArray(d))return b;
+ const A=x=>Array.isArray(x)?x.slice(0,5000).filter(v=>v&&typeof v==='object'&&!Array.isArray(v)):[];
+ b.tx=A(d.tx).map((t,i)=>{
+  const type=t.type==='in'?'in':'out';
+  return{id:str(t.id,40)||'tx-'+i,date:dt(t.date),type,cat:catName(t.cat)||'Lainnya',amt:num(t.amt),title:str(t.title,80).trim(),note:str(t.note,240)};
+ }).filter(t=>t.date&&t.amt>0);
+ if(d.bud&&typeof d.bud==='object'&&!Array.isArray(d.bud))for(const [c,v] of Object.entries(d.bud).slice(0,500)){const name=catName(c);if(name&&num(v)>0)b.bud[name]=num(v)}
+ for(const type of ['out','in']){
+  const defaults=type==='out'?EXP:INC;
+  const stored=Array.isArray(d.categories?.[type])?d.categories[type].filter(x=>typeof x==='string').slice(0,500):defaults;
+  b.categories[type]=uniqueCats([...stored,...(type==='out'?Object.keys(b.bud):[]),...b.tx.filter(t=>t.type===type).map(t=>t.cat)]);
+  if(!b.categories[type].length)b.categories[type]=[...defaults];
+ }
+ if(Array.isArray(d.hiddenBudgets)){
+  b.hiddenBudgets=uniqueCats(d.hiddenBudgets.filter(x=>typeof x==='string').slice(0,5000)).filter(c=>b.categories.out.includes(c));
+  for(const c of b.hiddenBudgets)delete b.bud[c];
+ }
+ b.goals=A(d.goals).map((g,i)=>({id:str(g.id,40)||'goal-'+i,name:str(g.name,50).trim(),target:num(g.target),saved:num(g.saved),funded:Math.min(num(g.saved),num(g.funded))})).filter(g=>g.name&&g.target>0);
+ b.debts=A(d.debts).map((x,i)=>({id:str(x.id,40)||'debt-'+i,who:str(x.who,50).trim(),amt:num(x.amt),dir:x.dir==='owe'?'owe':'lent',note:str(x.note),done:!!x.done})).filter(x=>x.who&&x.amt>0);
+ // Preserve legacy tasks in backups, even though the task page has been retired.
+ b.tasks=A(d.tasks).map((x,i)=>({id:str(x.id,40)||'task-'+i,t:str(x.t,100).trim(),due:dt(x.due),done:!!x.done})).filter(x=>x.t);
+ b.next=dt(d.next);return b
+}
+let S;try{S=clean(JSON.parse(localStorage.getItem(KEY)))}catch(e){S=blank()}
+function save(){
+ try{
+  const cloud=window.KantongCloud;
+  const user=window.KANTONG_CURRENT_USER;
+  if(cloud&&cloud.isAuthenticated()&&user&&user.id){
+   localStorage.setItem('kantong.v1.user.'+user.id,JSON.stringify(S));
+   cloud.saveFinance(S).catch(e=>{
+    console.error('Kantong sync:',e);
+    toast('Perubahan tersimpan di perangkat ini, tetapi belum tersinkron. Periksa internet lalu coba lagi.');
+   });
+  }else{
+   localStorage.setItem(KEY,JSON.stringify(S));
+  }
+  return true;
+ }catch(e){
+  setTimeout(()=>toast('Penyimpanan browser gagal atau penuh. Perubahan ini belum tersimpan permanen; unduh cadangan.'),0);
+  return false;
+ }
+}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const rp=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n);
+const pad=n=>String(n).padStart(2,'0');
+const dAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const today=()=>dAgo(0);
+const fmtD=s=>new Date(s+'T00:00:00').toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+const sum=(a,ty)=>a.filter(t=>t.type===ty).reduce((s,t)=>s+t.amt,0);
+const balance=()=>sum(S.tx,'in')-sum(S.tx,'out')-S.goals.reduce((total,g)=>total+num(g.funded),0);
+const categoryList=type=>uniqueCats([...S.categories[type],...(type==='out'?Object.keys(S.bud):[]),...S.tx.filter(t=>t.type===type).map(t=>t.cat)]);
+const expenseCats=()=>categoryList('out');
+// Reports retain historical categories; new transactions only offer active categories.
+const budgetCards=()=>expenseCats().filter(c=>!S.hiddenBudgets.includes(c));
+const transactionCategories=(type,existing=null)=>uniqueCats([
+ ...(type==='out'?budgetCards():categoryList('in')),
+ ...(existing?.type===type?[existing.cat]:[])
+]);
+const canUseCategory=(type,category,existing=null)=>!!category&&transactionCategories(type,existing).includes(category);
+function removeBudget(c){
+ if(!expenseCats().includes(c))return false;
+ delete S.bud[c];
+ if(!S.hiddenBudgets.includes(c))S.hiddenBudgets.push(c);
+ return true;
+}
+function addCategory(type,name){
+ const c=catName(name),found=categoryList(type).find(x=>sameCat(x,c));
+ if(!c)return {error:'Isi nama kategori.'};
+ if(found){
+  if(type==='out'&&S.hiddenBudgets.includes(found)){
+   S.hiddenBudgets=S.hiddenBudgets.filter(c=>c!==found);
+   return {name:found,existing:false,restored:true};
+  }
+  return {name:found,existing:true};
+ }
+ if(S.categories[type].length>=500)return {error:'Jumlah kategori sudah mencapai batas.'};
+ S.categories[type].push(c);return {name:c};
+}
+function setBudget(old,name,value){
+ const c=catName(name),v=num(value);if(!c||!v)return 'Isi kategori dan batas anggaran.';
+ const match=categoryList('out').find(x=>sameCat(x,c)&&x!==old);
+ if(match&&(old||Object.hasOwn(S.bud,match)))return 'Kategori ini sudah digunakan.';
+ const key=match||c;
+ if(old&&old!==key){
+  delete S.bud[old];S.categories.out=S.categories.out.map(x=>x===old?key:x);
+  S.tx.forEach(t=>{if(t.type==='out'&&t.cat===old)t.cat=key});
+ }
+ if(!S.categories.out.includes(key)){if(S.categories.out.length>=500)return 'Jumlah kategori sudah mencapai batas.';S.categories.out.push(key)}
+ S.hiddenBudgets=S.hiddenBudgets.filter(c=>c!==key&&c!==old);
+ S.bud[key]=v;return '';
+}

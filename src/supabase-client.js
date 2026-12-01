@@ -51,7 +51,9 @@
   let pendingFinanceUserId = null;
   let saveWaiters = [];
 
-  async function flushFinance() {
+  let activeFlush=Promise.resolve();
+  function flushFinance(){const run=activeFlush.catch(()=>{}).then(flushOnce);activeFlush=run;return run;}
+  async function flushOnce() {
     if (!pendingFinance || !pendingFinanceUserId) return;
     const snapshot = pendingFinance;
     const queuedUserId = pendingFinanceUserId;
@@ -77,7 +79,7 @@
       }
       waiters.forEach(w => w.resolve());
     } catch (error) {
-      if (!pendingFinance || pendingFinanceUserId === queuedUserId) {
+      if (!pendingFinance) {
         pendingFinance = snapshot;
         pendingFinanceUserId = queuedUserId;
       }
@@ -187,107 +189,11 @@
         table: 'user_data',
         filter: 'user_id=eq.' + userId
       }, payload => {
-        if (!payload.new || !payload.new.data || (pendingFinance && pendingFinanceUserId === userId)) return;
+        if (!payload.new || !payload.new.data || (pendingFinance && pendingFinanceUserId === userId) || localStorage.getItem(pendingFinanceKey(userId)) === '1') return;
         if (payload.new.updated_at && payload.new.updated_at === lastLocalFinanceWrite.get(userId)) return;
         onChange(payload.new.data, payload.new.updated_at);
       })
       .subscribe();
-  }
-
-  const dateToMs = value => value ? new Date(value).getTime() : Date.now();
-  function mapMySpace(row) {
-    return {
-      id: row.id,
-      type: row.type,
-      title: row.title,
-      subject: row.subject || '',
-      content: row.content || '',
-      filePath: row.file_path || '',
-      fileName: row.file_name || '',
-      mime: row.mime || '',
-      size: Number(row.size || 0),
-      createdAt: dateToMs(row.created_at),
-      updatedAt: dateToMs(row.updated_at),
-      blob: null
-    };
-  }
-
-  async function listMySpace() {
-    const user = await getUser();
-    const { data, error } = await client.from('myspace_items')
-      .select('*').eq('user_id', user.id).order('updated_at', { ascending: false });
-    if (error) throw error;
-    return (data || []).map(mapMySpace);
-  }
-
-  function subscribeMySpace(onChange) {
-    const userId = window.KANTONG_CURRENT_USER && window.KANTONG_CURRENT_USER.id;
-    if (!userId) return null;
-    return client.channel('kantong-myspace-' + userId)
-      .on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: 'myspace_items',
-        filter: 'user_id=eq.' + userId
-      }, () => onChange())
-      .subscribe();
-  }
-
-  const safeFileName = value => String(value || 'file')
-    .normalize('NFKD').replace(/[^a-zA-Z0-9._()-]+/g, '_').slice(-100) || 'file';
-
-  async function saveMySpace(item) {
-    const user = await getUser();
-    let filePath = item.filePath || null;
-    if (item.type === 'material' && item.blob) {
-      filePath = user.id + '/' + item.id + '/' + safeFileName(item.fileName);
-      const { error: uploadError } = await client.storage.from('myspace').upload(
-        filePath, item.blob, {
-          upsert: true,
-          contentType: item.mime,
-          cacheControl: '3600'
-        }
-      );
-      if (uploadError) throw uploadError;
-    }
-
-    const row = {
-      user_id: user.id,
-      id: String(item.id),
-      type: item.type,
-      title: String(item.title).slice(0, 120),
-      subject: String(item.subject || '').slice(0, 80),
-      content: item.type === 'note' ? String(item.content || '') : null,
-      file_path: item.type === 'material' ? filePath : null,
-      file_name: item.type === 'material' ? String(item.fileName || '') : null,
-      mime: item.type === 'material' ? String(item.mime || '') : null,
-      size: item.type === 'material' ? Number(item.size || 0) : 0,
-      created_at: new Date(item.createdAt || Date.now()).toISOString(),
-      updated_at: new Date(item.updatedAt || Date.now()).toISOString()
-    };
-    const { error } = await client.from('myspace_items')
-      .upsert(row, { onConflict: 'user_id,id' });
-    if (error) throw error;
-    return Object.assign({}, item, { filePath, blob: null });
-  }
-
-  async function deleteMySpace(item) {
-    const user = await getUser();
-    const id = typeof item === 'string' ? item : item.id;
-    const path = typeof item === 'object' && item ? item.filePath : null;
-    if (path) {
-      const { error: storageError } = await client.storage.from('myspace').remove([path]);
-      if (storageError) throw storageError;
-    }
-    const { error } = await client.from('myspace_items')
-      .delete().eq('user_id', user.id).eq('id', id);
-    if (error) throw error;
-  }
-
-  async function createMySpaceSignedUrl(path) {
-    const { data, error } = await client.storage.from('myspace').createSignedUrl(path, 3600);
-    if (error) throw error;
-    return data.signedUrl;
   }
 
   window.KantongCloud = {
@@ -298,12 +204,7 @@
     loadFinance,
     saveFinance,
     subscribeFinance,
-    flushFinance,
-    listMySpace,
-    subscribeMySpace,
-    saveMySpace,
-    deleteMySpace,
-    createMySpaceSignedUrl
+    flushFinance
   };
 
   window.addEventListener('online', () => {

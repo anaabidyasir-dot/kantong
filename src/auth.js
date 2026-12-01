@@ -21,8 +21,10 @@
     const heading = document.createElement('h1');
     heading.textContent = 'Menyiapkan Kantong';
     const p = document.createElement('p');
-    p.textContent = 'Memuat data akun dan menyelaraskan catatan keuangan serta MySpace. Jangan tutup halaman dulu.';
-    card.append(heading, p);
+    p.textContent = 'Memuat catatan akunmu.';
+    const mark=document.createElement('img');mark.src='assets/logo.webp';mark.alt='';mark.className='loading-logo';
+    const track=document.createElement('div');track.className='loading-track';track.setAttribute('role','progressbar');track.setAttribute('aria-label','Memuat akun');track.append(document.createElement('i'));
+    card.classList.add('loading-card');card.append(mark,heading,p,track);
     screen.append(card);
   }
 
@@ -59,7 +61,7 @@
     brand.className = 'auth-brand';
     const mark = document.createElement('span');
     mark.className = 'auth-brand-mark';
-    mark.textContent = 'K';
+    const logo=document.createElement('img');logo.src='assets/logo.webp';logo.alt='';mark.append(logo);
     const brandText = document.createElement('span');
     brandText.textContent = 'Kantong';
     brand.append(mark, brandText);
@@ -74,7 +76,7 @@
         ? 'Masukkan email akunmu. Kami akan mengirim tautan untuk mengatur ulang kata sandi.'
         : mode === 'recovery'
           ? 'Buat kata sandi baru untuk melindungi akun Kantongmu.'
-          : 'Masuk untuk melanjutkan catatan keuangan dan ruang belajarmu.';
+          : 'Masuk untuk membuka catatan keuanganmu.';
 
     const form = document.createElement('form');
     form.className = 'auth-form';
@@ -124,7 +126,7 @@
       google.className = 'auth-google';
       const mark = document.createElement('span');
       mark.className = 'auth-google-mark';
-      mark.textContent = 'G';
+      const img=document.createElement('img');img.src='assets/google.svg';img.alt='';mark.append(img);
       const googleText = document.createElement('span');
       googleText.textContent = 'Lanjutkan dengan Google';
       google.append(mark, googleText);
@@ -196,7 +198,7 @@
           result = await client.auth.signUp({
             email: email.value.trim(),
             password: password.value,
-            options: { emailRedirectTo: window.location.origin }
+            options: { emailRedirectTo: KantongAuthRedirect.emailURL() }
           });
           if (result.error) throw result.error;
           if (!result.data.session) {
@@ -210,7 +212,7 @@
           }
         } else if (mode === 'reset') {
           result = await client.auth.resetPasswordForEmail(email.value.trim(), {
-            redirectTo: window.location.origin
+            redirectTo: KantongAuthRedirect.emailURL()
           });
           if (result.error) throw result.error;
           status.textContent = 'Jika email terdaftar, tautan reset akan dikirim ke kotak masukmu.';
@@ -263,48 +265,6 @@
     document.body.classList.toggle('auth-signed-out', !signedIn || loading || recovery);
     document.body.classList.toggle('auth-booting', loading);
 
-    const buildUserBar = (id, className) => {
-      let bar = document.getElementById(id);
-      if (!bar) {
-        bar = document.createElement('div');
-        bar.id = id;
-        bar.className = className;
-      }
-      bar.replaceChildren();
-      if (signedIn) {
-        const label = document.createElement('span');
-        label.className = 'kantong-user-email';
-        label.textContent = window.KANTONG_CURRENT_USER.email || 'Akun Kantong';
-        const logout = document.createElement('button');
-        logout.type = 'button';
-        logout.className = 'kantong-logout';
-        logout.textContent = 'Keluar';
-        logout.addEventListener('click', async () => {
-          logout.disabled = true;
-          const { error } = await window.KantongCloud.client.auth.signOut();
-          if (error) {
-            logout.disabled = false;
-            window.alert(error.message);
-          }
-        });
-        bar.append(label, logout);
-      }
-      return bar;
-    };
-    const aside = document.querySelector('aside');
-    if (aside) aside.append(buildUserBar('kantong-user-bar', 'kantong-user-bar'));
-    const mobileBrand = document.querySelector('.mobile-brand');
-    if (mobileBrand) {
-      let mobileBar = document.getElementById('kantong-mobile-user-bar');
-      if (!mobileBar) {
-        mobileBar = document.createElement('div');
-        mobileBar.id = 'kantong-mobile-user-bar';
-        mobileBar.className = 'kantong-mobile-user-bar';
-        mobileBrand.insertAdjacentElement('afterend', mobileBar);
-      }
-      mobileBar.replaceChildren(buildUserBar('kantong-mobile-user-inner', 'kantong-mobile-user-inner'));
-    }
-
     window.setTimeout(() => {
       window.dispatchEvent(new CustomEvent('kantong-auth-change', {
         detail: { session: mode === 'recovery' ? null : session || null }
@@ -321,7 +281,8 @@
     }
     renderAuth();
     window.KantongCloud.client.auth.onAuthStateChange((event, session) => {
-      if (event === 'PASSWORD_RECOVERY') mode = 'recovery';
+      if (event === 'PASSWORD_RECOVERY') { mode = 'recovery'; renderAuth(); }
+      if (event === 'SIGNED_OUT') { mode = 'login'; renderAuth(); }
       showSignedIn(session);
     });
     const { data, error } = await window.KantongCloud.client.auth.getSession();

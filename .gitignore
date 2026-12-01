@@ -9,3 +9,6 @@
 Thumbs.db
 
 kantong-cadangan-*.json
+node_modules/
+coverage/
+.vscode/
