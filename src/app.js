@@ -24,7 +24,7 @@ async function connectAccount(session){
   route();
   return;
  }
- if(activeCloudUser===user.id&&window.KANTONG_CLOUD_READY)return;
+ if(activeCloudUser===user.id&&window.KANTONG_CLOUD_READY){renderAccount();if(location.hash==='#setting'&&!$('#dq').open)route();return;}
  if(loadingCloudUser===user.id)return;
  loadingCloudUser=user.id;
  const keepCached=activeCloudUser===user.id;
@@ -56,7 +56,7 @@ async function connectAccount(session){
    S=incoming;
    try{localStorage.setItem('kantong.v1.user.'+user.id,JSON.stringify(S))}catch(e){console.warn('Local cache unavailable',e)}
    route();
-   toast('Data dari perangkat lain berhasil disinkronkan.');
+   toast('Data berhasil disinkronkan.','success');
   });
   route();
  }catch(error){
@@ -89,7 +89,7 @@ async function connectAccount(session){
 window.addEventListener('kantong-auth-change',event=>connectAccount(event.detail&&event.detail.session));
 window.addEventListener('kantong-cloud-error',event=>{
  const message=event.detail&&event.detail.message;
- toast('Sinkronisasi belum berhasil'+(message?': '+message:'')+'. Data lokal masih tersedia.');
+ toast('Sinkronisasi belum berhasil. Data lokal masih tersedia.','error');
 });
 $('#fab').append(ic(IC.plus),h('span',{},'Catat'));$('#fab').addEventListener('click',()=>openAdd());
 $('#dq').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close()});

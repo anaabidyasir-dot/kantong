@@ -65,7 +65,13 @@ const sum=(a,ty)=>a.filter(t=>t.type===ty).reduce((s,t)=>s+t.amt,0);
 const balance=()=>sum(S.tx,'in')-sum(S.tx,'out')-S.goals.reduce((total,g)=>total+num(g.funded),0);
 const categoryList=type=>uniqueCats([...S.categories[type],...(type==='out'?Object.keys(S.bud):[]),...S.tx.filter(t=>t.type===type).map(t=>t.cat)]);
 const expenseCats=()=>categoryList('out');
+// Reports retain historical categories; new transactions only offer active categories.
 const budgetCards=()=>expenseCats().filter(c=>!S.hiddenBudgets.includes(c));
+const transactionCategories=(type,existing=null)=>uniqueCats([
+ ...(type==='out'?budgetCards():categoryList('in')),
+ ...(existing?.type===type?[existing.cat]:[])
+]);
+const canUseCategory=(type,category,existing=null)=>!!category&&transactionCategories(type,existing).includes(category);
 function removeBudget(c){
  if(!expenseCats().includes(c))return false;
  delete S.bud[c];
@@ -75,7 +81,13 @@ function removeBudget(c){
 function addCategory(type,name){
  const c=catName(name),found=categoryList(type).find(x=>sameCat(x,c));
  if(!c)return {error:'Isi nama kategori.'};
- if(found)return {name:found,existing:true};
+ if(found){
+  if(type==='out'&&S.hiddenBudgets.includes(found)){
+   S.hiddenBudgets=S.hiddenBudgets.filter(c=>c!==found);
+   return {name:found,existing:false,restored:true};
+  }
+  return {name:found,existing:true};
+ }
  if(S.categories[type].length>=500)return {error:'Jumlah kategori sudah mencapai batas.'};
  S.categories[type].push(c);return {name:c};
 }

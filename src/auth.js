@@ -198,7 +198,7 @@
           result = await client.auth.signUp({
             email: email.value.trim(),
             password: password.value,
-            options: { emailRedirectTo: window.location.origin }
+            options: { emailRedirectTo: KantongAuthRedirect.emailURL() }
           });
           if (result.error) throw result.error;
           if (!result.data.session) {
@@ -212,7 +212,7 @@
           }
         } else if (mode === 'reset') {
           result = await client.auth.resetPasswordForEmail(email.value.trim(), {
-            redirectTo: window.location.origin
+            redirectTo: KantongAuthRedirect.emailURL()
           });
           if (result.error) throw result.error;
           status.textContent = 'Jika email terdaftar, tautan reset akan dikirim ke kotak masukmu.';

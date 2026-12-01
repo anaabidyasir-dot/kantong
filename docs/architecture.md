@@ -13,3 +13,5 @@ CSS dimuat dalam urutan base, auth, components untuk menjaga cascade versi sebel
 Data keuangan disimpan sebagai snapshot JSON per user_id. RLS adalah batas akses server, bukan validasi frontend. Field tasks lama tetap dipertahankan untuk kompatibilitas backup meskipun tidak ditampilkan. Status kartu anggaran yang dihapus disimpan terpisah dari kategori. Field funded pada tabungan membedakan setoran baru dari setoran lama.
 
 MySpace tidak dimuat, tidak memiliki route, dan API frontend MySpace dihapus. Migrasi historis disimpan; tidak ada operasi destruktif di database lama. Penyimpanan snapshot masih berisiko konflik jika beberapa perangkat menulis bersamaan; perlu strategi konflik server sebelum menganggap sinkronisasi sepenuhnya andal.
+
+V5 menggunakan hiddenBudgets sebagai penanda arsip kartu anggaran dan pilihan kategori pengeluaran baru. Laporan historis tetap menggunakan semua kategori. Redirect email dipusatkan pada src/auth-redirect.js dan memerlukan tujuan HTTPS publik.

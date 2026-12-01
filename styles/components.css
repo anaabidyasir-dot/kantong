@@ -45,3 +45,14 @@ textarea{width:100%;min-width:0;resize:vertical;font:inherit;color:var(--ink);bo
 
 /* Budget card actions remain usable at narrow widths. */
 .budget-card .li2{flex-wrap:nowrap;align-items:flex-start;gap:8px}.budget-card .li2>b{min-width:0;flex:1;padding-top:10px;overflow-wrap:anywhere}.budget-card .item-actions{flex:0 0 auto;flex-wrap:nowrap;gap:2px}.budget-card .item-actions .icon-btn{width:44px;height:44px;padding:8px}
+
+/* Feedback uses a stable width rather than shrink-to-fit pill geometry. */
+#toast{position:fixed;inset:auto 20px 88px auto;z-index:20;width:min(380px,calc(100vw - 40px));display:grid;grid-template-columns:24px minmax(0,1fr) 36px;align-items:center;gap:10px;padding:12px 10px 12px 14px;background:#fff;border:1px solid #d3e0da;border-left:3px solid #0f6b55;border-radius:12px;box-shadow:0 8px 28px #10272024;color:var(--ink);font-size:.9rem;line-height:1.45;overflow-wrap:anywhere;animation:toast-in .18s ease-out both}
+#toast[hidden],.dialog-feedback[hidden]{display:none!important}
+#toast[data-kind=error]{border-left-color:#c83e2b}#toast[data-kind=error] .toast-icon{color:#c83e2b}
+.toast-icon{display:grid;place-items:center;color:var(--pri)}.toast-icon svg{width:20px;height:20px}.toast-message{min-width:0}.toast-close{display:grid;place-items:center;width:36px;height:36px;border:0;background:transparent;color:var(--mute);border-radius:6px;cursor:pointer}.toast-close:hover{background:var(--bg)}.toast-close svg{width:17px;height:17px}
+.dialog-feedback{margin:0;padding:9px 12px;background:var(--bg);border:1px solid var(--line);border-radius:8px;font-size:.86rem;overflow-wrap:anywhere}
+.email-refresh{margin-top:8px;font-size:.85rem}
+@keyframes toast-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){#toast{animation:none}}
+@media(max-width:760px){#toast{inset:auto 12px calc(9.5rem + env(safe-area-inset-bottom)) 12px;width:auto;max-width:none;grid-template-columns:22px minmax(0,1fr) 36px;padding:10px 8px 10px 12px}}

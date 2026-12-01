@@ -23,3 +23,11 @@ Hubungkan repository. Untuk aplikasi statis ini, tidak ada build command, publis
 - Periksa tampilan 320, 390, 768 dan 1280 piksel serta navigasi keyboard.
 
 MySpace tidak digunakan lagi. Tabel, bucket dan file lama tidak dihapus otomatis. Lihat [arsip](legacy/README.md) jika membutuhkan data lama.
+
+## Konfirmasi perubahan email dari HP
+
+1. Jalankan V5 pada Netlify Deploy Preview melalui HTTPS. Jika perlu meminta tautan dari Live Server, isi publicAppUrl di supabase-config.js dengan URL preview atau produksi HTTPS yang benar, bukan localhost.
+2. Pada Supabase Authentication → URL Configuration, set Site URL ke domain produksi sebenarnya; tambahkan URL preview persis (termasuk trailing slash/path) dan URL lokal bila perlu untuk Google OAuth. Jangan jadikan localhost Site URL produksi.
+3. Jika menggunakan template email khusus, gunakan variabel ConfirmationURL bawaan untuk tautan konfirmasi. Jangan ubah token atau hardcode localhost. Pertahankan Secure email change.
+4. Kirim permintaan perubahan email baru dari V5. Jika Secure email change aktif, konfirmasi di email lama dan baru. Tautan lama yang dibuat sebelum perbaikan tidak dapat ditulis ulang oleh kode ini.
+5. Buka Kantong, masuk dengan akun yang sama dan tekan Periksa status email di Setting. Jika masih gagal, cek status pengguna di Authentication → Users, allowlist redirect, log Auth, dan batas pengiriman email. Jangan bagikan tautan konfirmasi atau token.

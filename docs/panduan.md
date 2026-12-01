@@ -14,7 +14,7 @@ Tekan Catat, pilih pemasukan atau pengeluaran, isi nominal, kategori, tanggal da
 
 ## Anggaran
 
-Kartu bawaan muncul untuk pengguna baru tanpa batas nominal yang dibuat-buat. Atur batas melalui ikon pensil atau Tambah anggaran. Hapus kartu dengan ikon tempat sampah; kategori transaksi dan riwayat tetap ada. Untuk mengembalikan kartu, tambahkan anggaran dengan nama kategori yang sama.
+Kartu bawaan muncul untuk pengguna baru tanpa batas nominal yang dibuat-buat. Atur batas melalui ikon pensil atau Tambah anggaran. Hapus kartu dengan ikon tempat sampah; kategori tidak ditawarkan untuk transaksi baru, tetapi riwayat tetap ada. Untuk mengembalikan kartu dan kategori, tambahkan anggaran atau kategori dengan nama yang sama. Transaksi lama masih bisa diedit dengan kategori arsipnya.
 
 ## Tabungan
 
