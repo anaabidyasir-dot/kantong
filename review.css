@@ -1,0 +1,36 @@
+/* Kantong: responsive app shell, controls and account pages */
+[hidden]{display:none!important}
+:root{--bg:#f5f7f6;--line:#dbe4df;--ink:#152c25;--mute:#506b60}
+.brand{display:flex;align-items:center;gap:10px;font-size:1.4rem;font-weight:750;padding:0 .5rem 1.6rem}
+.brand::after,.mobile-brand::after,.hero::after{display:none}
+.brand-mark,.mobile-brand-mark,.auth-brand-mark img{width:40px;height:40px;object-fit:cover;border-radius:10px;display:block}
+.topbar{max-width:1120px;margin:auto;padding:1rem clamp(1rem,4vw,2.8rem) 0;display:flex;align-items:center;justify-content:flex-end;min-height:60px}
+#account-tools{display:flex;align-items:center;gap:10px;margin-left:auto}
+.avatar{width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;border-radius:50%;background:#dbece3;color:#134d3d;font-size:.85rem;font-weight:700;border:1px solid #c5dacf;cursor:pointer}
+.avatar-large{width:76px;height:76px;font-size:1.4rem;cursor:default;margin:0 auto}
+.account-menu{position:relative}.account-menu summary{list-style:none}.account-menu summary::-webkit-details-marker{display:none}
+.account-pop{position:absolute;z-index:10;right:0;top:52px;width:210px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 8px 24px #142e2420;display:grid;gap:4px}
+.account-pop b{padding:8px;overflow-wrap:anywhere}.account-pop a,.account-pop button{display:block;text-align:left;text-decoration:none;font:inherit;color:var(--ink);background:none;border:0;padding:10px;border-radius:7px;cursor:pointer}.account-pop a:hover,.account-pop button:hover{background:var(--bg)}
+#sidebar-account{margin-top:auto;padding-top:12px;border-top:1px solid #ffffff29}
+.sidebar-profile{display:flex;align-items:center;gap:9px;color:inherit;text-decoration:none;padding:8px;border-radius:9px;overflow-wrap:anywhere}.sidebar-profile:hover{background:#ffffff15}.sidebar-profile span:nth-child(2){flex:1;font-size:.9rem;min-width:0}
+#main{padding-top:1rem}
+.hero{background:var(--deep);border-radius:16px;box-shadow:none}.big{font-weight:740}.pn{border-radius:13px;box-shadow:none}
+.btn,.chip,.seg button{border-radius:9px}.chip{min-height:40px}.btn{min-height:44px}.seg{border-radius:11px}.seg button{min-height:44px}
+.icon-btn{position:relative;display:inline-grid;place-items:center;min-width:44px;min-height:44px;border:1px solid transparent;border-radius:9px;color:var(--pri);background:transparent;cursor:pointer;text-decoration:none;padding:7px}.icon-btn:hover{background:#e9f2ed}.icon-btn.danger{color:var(--red)}.icon-btn.danger:hover{background:#fff0ed}
+.item-actions{display:flex;align-items:center;justify-content:flex-end;gap:2px;flex-wrap:wrap}
+.item-actions .compact{font-size:.83rem;padding:.35rem .65rem}
+.notification-link{border-color:var(--line);background:#fff}.notice-count{position:absolute;right:-4px;top:-4px;background:var(--pri);color:white;border-radius:10px;min-width:18px;padding:1px 4px;font-size:10px;text-align:center;border:1px solid white}
+.notice{display:flex;align-items:flex-start;gap:12px;padding:14px;border:1px solid var(--line);background:white;border-radius:12px;margin-bottom:10px}.notice svg{flex:none;color:var(--pri);margin-top:4px}.notice p{margin:0}
+.profile-card{text-align:center;max-width:460px;padding:24px}.profile-card h2{margin:12px 0 4px}.profile-card button{margin-top:16px}
+.budget-value{font-size:1.35rem;font-weight:650}.budget-value small{font-size:.8rem;font-weight:400}.add-button{display:inline-flex;gap:8px;align-items:center;white-space:nowrap}
+.li2{align-items:center}.li2>b{overflow-wrap:anywhere;flex:1}.transaction-row .amt{white-space:nowrap}
+dialog#dq{position:fixed;inset:0;margin:auto;width:min(480px,calc(100% - 28px));max-height:calc(100dvh - 36px);border-radius:16px;overflow:auto;overscroll-behavior:contain;padding:20px;box-shadow:0 16px 55px #10241a33}
+dialog#dq form{display:grid;gap:10px}.dialog-title{font-size:1.25rem;margin:0 0 6px}.acts{margin-top:10px}.acts button{flex:1}
+textarea{width:100%;min-width:0;resize:vertical;font:inherit;color:var(--ink);border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:.65rem .8rem}
+dialog.ms-dialog{position:fixed;inset:0;margin:auto;width:min(760px,calc(100% - 28px));max-height:calc(100dvh - 36px);border-radius:16px}
+.auth-card{border-radius:16px;box-shadow:0 12px 36px #142e2410}.auth-brand-mark{background:transparent}.auth-brand-mark img{width:100%;height:100%}
+.auth-google{border:1px solid #747775;border-radius:8px;font-weight:500;min-height:46px;color:#1f1f1f}.auth-google-mark{border:0;width:20px;height:20px}.auth-google-mark img{width:20px;height:20px}
+.loading-logo,.loading-mark img{width:64px;height:64px;object-fit:cover;border-radius:14px;margin-bottom:12px}.loading-track{height:4px;border-radius:4px;overflow:hidden;background:#e2ebe6;margin-top:20px}.loading-track i{display:block;width:36%;height:100%;background:var(--pri);border-radius:4px;animation:load-kantong 1.25s ease-in-out infinite}
+@keyframes load-kantong{from{transform:translateX(-100%)}to{transform:translateX(380%)}}
+@media(prefers-reduced-motion:reduce){.loading-track i{animation:none;width:100%}}
+@media(max-width:760px){.brand{display:none}.mobile-brand{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--deep);padding:0;font-size:1.2rem}.mobile-brand-mark{width:38px;height:38px}.topbar{padding:12px 16px 4px;min-height:60px}#sidebar-account{display:none}#main{padding-top:12px}.head{flex-direction:row;align-items:center;flex-wrap:wrap}.head h1{font-size:1.55rem}.head .add-button{font-size:.85rem;padding:.45rem .75rem}.li{grid-template-columns:auto minmax(0,1fr) auto}.li>:last-child{grid-column:2/4}.transaction-row .item-actions{grid-column:2/4}.transaction-row .amt{font-size:.86rem}.item-actions .icon-btn{min-width:44px;min-height:44px}.stats b{font-size:.85rem}.fab{border-radius:50%;width:54px;height:54px;justify-content:center;padding:0}.fab span{display:none}.seg button{padding:.55rem .35rem;font-size:.9rem}.auth-card{padding:20px}.auth-google{font-size:.95rem}#nav a{flex:0 0 64px;border-radius:8px}.ms-dialog .ms-preview-pdf{min-height:0}}

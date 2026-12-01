@@ -51,7 +51,9 @@
   let pendingFinanceUserId = null;
   let saveWaiters = [];
 
-  async function flushFinance() {
+  let activeFlush=Promise.resolve();
+  function flushFinance(){const run=activeFlush.catch(()=>{}).then(flushOnce);activeFlush=run;return run;}
+  async function flushOnce() {
     if (!pendingFinance || !pendingFinanceUserId) return;
     const snapshot = pendingFinance;
     const queuedUserId = pendingFinanceUserId;
@@ -77,7 +79,7 @@
       }
       waiters.forEach(w => w.resolve());
     } catch (error) {
-      if (!pendingFinance || pendingFinanceUserId === queuedUserId) {
+      if (!pendingFinance) {
         pendingFinance = snapshot;
         pendingFinanceUserId = queuedUserId;
       }
@@ -187,7 +189,7 @@
         table: 'user_data',
         filter: 'user_id=eq.' + userId
       }, payload => {
-        if (!payload.new || !payload.new.data || (pendingFinance && pendingFinanceUserId === userId)) return;
+        if (!payload.new || !payload.new.data || (pendingFinance && pendingFinanceUserId === userId) || localStorage.getItem(pendingFinanceKey(userId)) === '1') return;
         if (payload.new.updated_at && payload.new.updated_at === lastLocalFinanceWrite.get(userId)) return;
         onChange(payload.new.data, payload.new.updated_at);
       })
