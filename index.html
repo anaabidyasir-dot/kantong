@@ -7,28 +7,28 @@
 <meta name="theme-color" content="#f7f9f8">
 <meta name="description" content="Kantong membantu mahasiswa mencatat pemasukan, pengeluaran, anggaran, dan tabungan.">
 <title>Kantong — Pencatat Keuangan Mahasiswa</title>
-<link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="myspace.css">
-<link rel="stylesheet" href="auth.css">
-<link rel="stylesheet" href="review.css">
-<link rel="icon" href="logo.webp" type="image/webp">
+<link rel="stylesheet" href="styles/base.css">
+<link rel="stylesheet" href="styles/auth.css">
+<link rel="stylesheet" href="styles/components.css">
+<link rel="icon" href="assets/logo.webp" type="image/webp">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.1" defer></script>
 <script src="supabase-config.js" defer></script>
-<script src="supabase-client.js" defer></script>
-<script src="auth.js" defer></script>
-<script src="myspace.js" defer></script>
-<script src="app.js" defer></script>
+<script src="src/supabase-client.js" defer></script>
+<script src="src/auth.js" defer></script>
+<script src="src/finance.js" defer></script>
+<script src="src/views.js" defer></script>
+<script src="src/app.js" defer></script>
 </head>
 <body class="auth-booting">
 <div id="auth-screen" role="main" aria-live="polite"></div>
 <div class="app">
  <aside>
-  <div class="brand"><img class="brand-mark" src="logo.webp" alt=""><span>Kantong</span></div>
+  <div class="brand"><img class="brand-mark" src="assets/logo.webp" alt=""><span>Kantong</span></div>
   <nav id="nav" aria-label="Menu utama"></nav>
   <footer class="sidebar-copyright">© 2026 Kantong</footer>
  </aside>
  <div class="content">
-  <header class="topbar"><a href="#beranda" class="mobile-brand"><img class="mobile-brand-mark" src="logo.webp" alt=""><span>Kantong</span></a><div id="account-tools"></div></header>
+  <header class="topbar"><a href="#beranda" class="mobile-brand"><img class="mobile-brand-mark" src="assets/logo.webp" alt=""><span>Kantong</span></a><div id="account-tools"></div></header>
   <main id="main" tabindex="-1"></main>
  </div>
 </div>

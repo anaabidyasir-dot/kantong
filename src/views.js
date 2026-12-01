@@ -1,100 +1,10 @@
+/* DOM helpers, dialogs and page views. Loaded after finance.js. */
 'use strict';
-const KEY='kantong.v1',EXP=['Makan','Transport','Kos & listrik','Kuliah','Hiburan','Lainnya'],INC=['Kiriman orang tua','Kerja sampingan','Beasiswa','Lainnya'];
-const COL=['#e4572e','#2a7de1','#0f8b6d','#d99a0b','#c2467a','#6b7a8f'],DAY=['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
-const col=(c,ty)=>ty==='in'?'#12805f':COL[EXP.includes(c)?EXP.indexOf(c):Array.from(c).reduce((n,x)=>n+x.charCodeAt(0),0)%COL.length];
-const blank=()=>({tx:[],bud:Object.create(null),hiddenBudgets:[],categories:{out:[...EXP],in:[...INC]},goals:[],debts:[],tasks:[],next:''});
-const num=v=>{v=Number(v);return Number.isFinite(v)&&v>=0?Math.min(Math.floor(v),1e12):0};
-const str=(v,n=80)=>String(v==null?'':v).slice(0,n);
-const catName=v=>str(v,50).trim();
-const sameCat=(a,b)=>a.toLocaleLowerCase('id-ID')===b.toLocaleLowerCase('id-ID');
-const uniqueCats=values=>[...new Set(values.map(catName).filter(Boolean))];
-const dt=v=>{if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return '';const d=new Date(v+'T00:00:00');return Number.isNaN(d.getTime())||d.getFullYear()!==Number(v.slice(0,4))||d.getMonth()+1!==Number(v.slice(5,7))||d.getDate()!==Number(v.slice(8,10))?'':v};
-function clean(d){
- const b=blank();
- if(!d||typeof d!=='object'||Array.isArray(d))return b;
- const A=x=>Array.isArray(x)?x.slice(0,5000).filter(v=>v&&typeof v==='object'&&!Array.isArray(v)):[];
- b.tx=A(d.tx).map((t,i)=>{
-  const type=t.type==='in'?'in':'out';
-  return{id:str(t.id,40)||'tx-'+i,date:dt(t.date),type,cat:catName(t.cat)||'Lainnya',amt:num(t.amt),title:str(t.title,80).trim(),note:str(t.note,240)};
- }).filter(t=>t.date&&t.amt>0);
- if(d.bud&&typeof d.bud==='object'&&!Array.isArray(d.bud))for(const [c,v] of Object.entries(d.bud).slice(0,500)){const name=catName(c);if(name&&num(v)>0)b.bud[name]=num(v)}
- for(const type of ['out','in']){
-  const defaults=type==='out'?EXP:INC;
-  const stored=Array.isArray(d.categories?.[type])?d.categories[type].filter(x=>typeof x==='string').slice(0,500):defaults;
-  b.categories[type]=uniqueCats([...stored,...(type==='out'?Object.keys(b.bud):[]),...b.tx.filter(t=>t.type===type).map(t=>t.cat)]);
-  if(!b.categories[type].length)b.categories[type]=[...defaults];
- }
- if(Array.isArray(d.hiddenBudgets)){
-  b.hiddenBudgets=uniqueCats(d.hiddenBudgets.filter(x=>typeof x==='string').slice(0,5000)).filter(c=>b.categories.out.includes(c));
-  for(const c of b.hiddenBudgets)delete b.bud[c];
- }
- b.goals=A(d.goals).map((g,i)=>({id:str(g.id,40)||'goal-'+i,name:str(g.name,50).trim(),target:num(g.target),saved:num(g.saved),funded:Math.min(num(g.saved),num(g.funded))})).filter(g=>g.name&&g.target>0);
- b.debts=A(d.debts).map((x,i)=>({id:str(x.id,40)||'debt-'+i,who:str(x.who,50).trim(),amt:num(x.amt),dir:x.dir==='owe'?'owe':'lent',note:str(x.note),done:!!x.done})).filter(x=>x.who&&x.amt>0);
- b.tasks=A(d.tasks).map((x,i)=>({id:str(x.id,40)||'task-'+i,t:str(x.t,100).trim(),due:dt(x.due),done:!!x.done})).filter(x=>x.t);
- b.next=dt(d.next);return b
-}
-let S;try{S=clean(JSON.parse(localStorage.getItem(KEY)))}catch(e){S=blank()}
-function save(){
- try{
-  const cloud=window.KantongCloud;
-  const user=window.KANTONG_CURRENT_USER;
-  if(cloud&&cloud.isAuthenticated()&&user&&user.id){
-   localStorage.setItem('kantong.v1.user.'+user.id,JSON.stringify(S));
-   cloud.saveFinance(S).catch(e=>{
-    console.error('Kantong sync:',e);
-    toast('Perubahan tersimpan di perangkat ini, tetapi belum tersinkron. Periksa internet lalu coba lagi.');
-   });
-  }else{
-   localStorage.setItem(KEY,JSON.stringify(S));
-  }
-  return true;
- }catch(e){
-  setTimeout(()=>toast('Penyimpanan browser gagal atau penuh. Perubahan ini belum tersimpan permanen; unduh cadangan.'),0);
-  return false;
- }
-}
-const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const rp=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n);
-const pad=n=>String(n).padStart(2,'0');
-const dAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
-const today=()=>dAgo(0);
-const fmtD=s=>new Date(s+'T00:00:00').toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
-const sum=(a,ty)=>a.filter(t=>t.type===ty).reduce((s,t)=>s+t.amt,0);
-const balance=()=>sum(S.tx,'in')-sum(S.tx,'out')-S.goals.reduce((total,g)=>total+num(g.funded),0);
-const categoryList=type=>uniqueCats([...S.categories[type],...(type==='out'?Object.keys(S.bud):[]),...S.tx.filter(t=>t.type===type).map(t=>t.cat)]);
-const expenseCats=()=>categoryList('out');
-const budgetCards=()=>expenseCats().filter(c=>!S.hiddenBudgets.includes(c));
-function removeBudget(c){
- if(!expenseCats().includes(c))return false;
- delete S.bud[c];
- if(!S.hiddenBudgets.includes(c))S.hiddenBudgets.push(c);
- return true;
-}
-function addCategory(type,name){
- const c=catName(name),found=categoryList(type).find(x=>sameCat(x,c));
- if(!c)return {error:'Isi nama kategori.'};
- if(found)return {name:found,existing:true};
- if(S.categories[type].length>=500)return {error:'Jumlah kategori sudah mencapai batas.'};
- S.categories[type].push(c);return {name:c};
-}
-function setBudget(old,name,value){
- const c=catName(name),v=num(value);if(!c||!v)return 'Isi kategori dan batas anggaran.';
- const match=categoryList('out').find(x=>sameCat(x,c)&&x!==old);
- if(match&&(old||Object.hasOwn(S.bud,match)))return 'Kategori ini sudah digunakan.';
- const key=match||c;
- if(old&&old!==key){
-  delete S.bud[old];S.categories.out=S.categories.out.map(x=>x===old?key:x);
-  S.tx.forEach(t=>{if(t.type==='out'&&t.cat===old)t.cat=key});
- }
- if(!S.categories.out.includes(key)){if(S.categories.out.length>=500)return 'Jumlah kategori sudah mencapai batas.';S.categories.out.push(key)}
- S.hiddenBudgets=S.hiddenBudgets.filter(c=>c!==key&&c!==old);
- S.bud[key]=v;return '';
-}
 const $=s=>document.querySelector(s);
 function h(t,a,...c){const e=document.createElement(t);for(const k in a||{}){if(k.startsWith('on'))e.addEventListener(k.slice(2),a[k]);else e.setAttribute(k,a[k])}c.flat().forEach(x=>e.append(x==null?'':x));return e}
 const sv=(t,a,...c)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);c.forEach(x=>e.append(x));return e};
 const ic=p=>{const s=sv('svg',{viewBox:'0 0 24 24',width:20,height:20,fill:'none',stroke:'currentColor','stroke-width':2,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'});p.split('|').forEach(d=>s.append(sv('path',{d})));return s};
-const IC={beranda:'M3 11l9-8 9 8|M5 10v10h14V10',transaksi:'M8 6h13|M8 12h13|M8 18h13|M3 6h.01|M3 12h.01|M3 18h.01',anggaran:'M21 12A9 9 0 1 1 12 3v9z',tabungan:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18|M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8',utang:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2|M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8|M22 21v-2a4 4 0 0 0-3-3.9|M16 3.1a4 4 0 0 1 0 7.8',tugas:'M5 12l5 5L20 7',data:'M12 3v12|M7 10l5 5 5-5|M4 21h16',myspace:'M4 4h16v16H4z|M8 8h8|M8 12h8|M8 16h5',plus:'M12 5v14|M5 12h14'};
+const IC={beranda:'M3 11l9-8 9 8|M5 10v10h14V10',transaksi:'M8 6h13|M8 12h13|M8 18h13|M3 6h.01|M3 12h.01|M3 18h.01',anggaran:'M21 12A9 9 0 1 1 12 3v9z',tabungan:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18|M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8',utang:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2|M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8|M22 21v-2a4 4 0 0 0-3-3.9|M16 3.1a4 4 0 0 1 0 7.8',plus:'M12 5v14|M5 12h14'};
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2800)}
 const fld=(l,i)=>h('label',{class:'f'},h('span',{},l),i);
 const bar=(v,max,c)=>{const p=max>0?v/max:0;return h('div',{class:'bar'+(p>1?' over':'')},h('i',{style:'width:'+Math.min(100,p*100)+'%'+(c&&p<=1?';background:'+c:'')}))};
@@ -108,7 +18,6 @@ const txRow=(t,onDel)=>h('div',{class:'li transaction-row'},h('i',{class:'dot',s
  h('div',{},h('b',{},t.title||t.cat),h('small',{},[t.title?t.cat:'',t.note,fmtD(t.date)].filter(Boolean).join(' · '))),h('span',{class:'amt '+t.type},(t.type==='in'?'+ ':'− ')+rp(t.amt)),
  onDel?h('div',{class:'item-actions'},action('edit','Edit transaksi',()=>openAdd(t)),action('trash','Hapus transaksi',()=>ask('Hapus transaksi?','Saldo akan dihitung ulang.',()=>onDel(t.id)))):h('span'));
 const V={};
-V.myspace=()=>window.renderMySpace();
 
 function dialogForm(title,fields,onSave,submit='Simpan'){
  const d=$('#dq');
@@ -273,7 +182,7 @@ V.setting=()=>{
  fi.addEventListener('change',()=>{const f=fi.files[0];if(!f)return;if(f.size>2e6)return toast('File terlalu besar.');
   const r=new FileReader();r.onload=()=>{try{const parsed=JSON.parse(r.result);if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw new Error('Format tidak sesuai');const n=clean(parsed);if(confirm('Ganti semua data sekarang dengan isi cadangan ini?')){S=n;const ok=save();route();if(ok)toast('Cadangan berhasil dipulihkan.')}}catch(e){toast('File bukan cadangan Kantong yang valid atau isinya rusak.')}};r.onerror=()=>toast('File cadangan tidak berhasil dibaca.');r.readAsText(f)});
  const syncText=window.KANTONG_CLOUD_READY
-  ? 'Data akun tersimpan di cloud dan disinkronkan ke perangkat lain saat terhubung internet. File MySpace disimpan privat.'
+  ? 'Data akun tersimpan di cloud dan disinkronkan ke perangkat lain saat terhubung internet.'
   : 'Sinkronisasi cloud belum siap. Perubahan tersimpan pada perangkat ini dan akan dicoba dikirim saat koneksi kembali. Unduh cadangan secara berkala.';
  return h('div',{},head('Setting','Kelola akun dan data Kantong.'),accountSettings(),
   h('section',{class:'pn'},h('h2',{},'Tanggal kiriman berikutnya'),h('p',{class:'mute sm'},'Dipakai untuk menghitung jatah harian di Beranda.'),fld('Tanggal',nx)),
@@ -282,105 +191,3 @@ V.setting=()=>{
    h('div',{style:'margin-top:1rem'},fld('Pulihkan dari file cadangan',fi))),
   h('section',{class:'pn',style:'margin-top:1rem'},h('h2',{},'Hapus semua data'),h('p',{class:'mute sm'},'Peringatan: file cadangan berisi catatan keuangan dalam bentuk yang dapat dibaca. Jangan bagikan kepada orang lain.'),h('button',{class:'btn ghost',onclick:()=>{if(confirm('Hapus semua data? Ini tidak bisa dibatalkan.')){S=blank();save();route()}}},'Hapus semua data')))};
 
-const NAV=[['beranda','Beranda'],['transaksi','Transaksi'],['anggaran','Anggaran'],['tabungan','Tabungan'],['utang','Utang'],['myspace','MySpace'],['setting','Setting']];
-function route(){
- if(typeof window.cleanupMySpace==='function'){window.cleanupMySpace();window.cleanupMySpace=null;}
- const hash=location.hash.slice(1),requested=['data','profil'].includes(hash)?'setting':/^(ask[-_ ]?space)$/i.test(hash)?'beranda':hash;
- const k=Object.prototype.hasOwnProperty.call(V,requested)?requested:'beranda';
- $('#nav').replaceChildren(...NAV.map(([id,l])=>h('a',{href:'#'+id,'aria-current':id===k?'page':'false'},ic(id==='setting'?ICON.settings:IC[id]),l)));
- $('#main').replaceChildren(V[k]());
- $('#fab').hidden=!['beranda','transaksi'].includes(k);renderAccount();
-}
-let cloudChannel=null,activeCloudUser=null,loadingCloudUser=null;
-async function connectAccount(session){
- const user=session&&session.user?session.user:null;
- if(!user){
-  window.KANTONG_CLOUD_READY=false;
-  activeCloudUser=null;
-  loadingCloudUser=null;
-  if(cloudChannel&&window.KantongCloud&&window.KantongCloud.client){
-   window.KantongCloud.client.removeChannel(cloudChannel).catch(()=>{});
-   cloudChannel=null;
-  }
-  S=blank();
-  if($('#dq').open)$('#dq').close();
-  route();
-  return;
- }
- if(activeCloudUser===user.id&&window.KANTONG_CLOUD_READY)return;
- if(loadingCloudUser===user.id)return;
- loadingCloudUser=user.id;
- const keepCached=activeCloudUser===user.id;
- window.KANTONG_CLOUD_READY=false;
- if(!keepCached){S=blank();route();}
- const authScreen=document.getElementById('auth-screen');
- if(authScreen){
-  authScreen.replaceChildren(h('section',{class:'auth-card'},
-   h('div',{class:'loading-mark'},h('img',{src:'logo.webp',alt:''})),h('h1',{},keepCached?'Menyambungkan kembali':'Menyiapkan Kantong'),
-   h('p',{},'Memuat catatan akunmu.'),h('div',{class:'loading-track',role:'progressbar','aria-label':'Memuat data akun'},h('i'))));
-  authScreen.hidden=false;
- }
- document.body.classList.add('auth-booting','auth-signed-out');
- try{
-  const initial=await window.KantongCloud.loadFinance(S);
-  if(!window.KANTONG_CURRENT_USER||window.KANTONG_CURRENT_USER.id!==user.id)return;
-  S=clean(initial);
-  activeCloudUser=user.id;
-  window.KANTONG_CLOUD_READY=true;
-  const authScreen=document.getElementById('auth-screen');
-  if(authScreen)authScreen.hidden=true;
-  document.body.classList.remove('auth-booting','auth-signed-out');
-  if(cloudChannel)await window.KantongCloud.client.removeChannel(cloudChannel);
-  cloudChannel=window.KantongCloud.subscribeFinance((data)=>{
-   if(!window.KANTONG_CURRENT_USER||window.KANTONG_CURRENT_USER.id!==user.id)return;
-   const incoming=clean(data);
-   if(JSON.stringify(incoming)===JSON.stringify(S))return;
-   if($('#dq').open){$('#dq').close();toast('Data berubah di perangkat lain. Buka ulang formulir.');}
-   S=incoming;
-   try{localStorage.setItem('kantong.v1.user.'+user.id,JSON.stringify(S))}catch(e){console.warn('Local cache unavailable',e)}
-   route();
-   toast('Data dari perangkat lain berhasil disinkronkan.');
-  });
-  route();
- }catch(error){
-  console.error('Kantong initial sync:',error);
-  try{
-   const cached=localStorage.getItem('kantong.v1.user.'+user.id);
-   if(cached){
-    S=clean(JSON.parse(cached));
-    activeCloudUser=user.id;
-    const authScreen=document.getElementById('auth-screen');
-    if(authScreen)authScreen.hidden=true;
-    document.body.classList.remove('auth-booting','auth-signed-out');
-    route();
-    toast('Koneksi cloud belum tersedia. Menampilkan salinan lokal; perubahan akan dicoba sinkron saat internet kembali.');
-   }else{
-    const authScreen=document.getElementById('auth-screen');
-    if(authScreen){
-     authScreen.hidden=false;
-     const card=h('section',{class:'auth-card'},h('h1',{},'Data belum bisa dimuat'),h('p',{},error.message||'Periksa koneksi dan konfigurasi Supabase.'),h('button',{class:'btn',onclick:()=>connectAccount({user})},'Coba lagi'));
-     authScreen.replaceChildren(card);
-    }
-   }
-  }catch(cacheError){
-   toast('Data cloud belum dapat dimuat. Periksa koneksi, lalu muat ulang halaman.');
-  }
- }finally{
-  if(loadingCloudUser===user.id)loadingCloudUser=null;
- }
-}
-window.addEventListener('kantong-auth-change',event=>connectAccount(event.detail&&event.detail.session));
-window.addEventListener('kantong-cloud-error',event=>{
- const message=event.detail&&event.detail.message;
- toast('Sinkronisasi belum berhasil'+(message?': '+message:'')+'. Data lokal masih tersedia.');
-});
-$('#fab').append(ic(IC.plus),h('span',{},'Catat'));$('#fab').addEventListener('click',()=>openAdd());
-$('#dq').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
-addEventListener('hashchange',()=>{route();scrollTo(0,0)});
-route();
-
-
-window.addEventListener('online',()=>{
- const user=window.KANTONG_CURRENT_USER;
- if(user&&!window.KANTONG_CLOUD_READY&&!loadingCloudUser)connectAccount({user});
-});

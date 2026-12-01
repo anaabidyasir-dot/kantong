@@ -22,7 +22,7 @@
     heading.textContent = 'Menyiapkan Kantong';
     const p = document.createElement('p');
     p.textContent = 'Memuat catatan akunmu.';
-    const mark=document.createElement('img');mark.src='logo.webp';mark.alt='';mark.className='loading-logo';
+    const mark=document.createElement('img');mark.src='assets/logo.webp';mark.alt='';mark.className='loading-logo';
     const track=document.createElement('div');track.className='loading-track';track.setAttribute('role','progressbar');track.setAttribute('aria-label','Memuat akun');track.append(document.createElement('i'));
     card.classList.add('loading-card');card.append(mark,heading,p,track);
     screen.append(card);
@@ -61,7 +61,7 @@
     brand.className = 'auth-brand';
     const mark = document.createElement('span');
     mark.className = 'auth-brand-mark';
-    const logo=document.createElement('img');logo.src='logo.webp';logo.alt='';mark.append(logo);
+    const logo=document.createElement('img');logo.src='assets/logo.webp';logo.alt='';mark.append(logo);
     const brandText = document.createElement('span');
     brandText.textContent = 'Kantong';
     brand.append(mark, brandText);
@@ -126,7 +126,7 @@
       google.className = 'auth-google';
       const mark = document.createElement('span');
       mark.className = 'auth-google-mark';
-      const img=document.createElement('img');img.src='google.svg';img.alt='';mark.append(img);
+      const img=document.createElement('img');img.src='assets/google.svg';img.alt='';mark.append(img);
       const googleText = document.createElement('span');
       googleText.textContent = 'Lanjutkan dengan Google';
       google.append(mark, googleText);
