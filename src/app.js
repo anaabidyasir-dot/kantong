@@ -5,7 +5,9 @@ function route(){
  const hash=location.hash.slice(1),requested=['data','profil'].includes(hash)?'setting':/^(ask[-_ ]?space)$/i.test(hash)?'beranda':hash;
  const k=Object.prototype.hasOwnProperty.call(V,requested)?requested:'beranda';
  $('#nav').replaceChildren(...NAV.map(([id,l])=>h('a',{href:'#'+id,'aria-current':id===k?'page':'false'},ic(id==='setting'?ICON.settings:IC[id]),l)));
- $('#main').replaceChildren(V[k]());
+ const page=V[k]();
+ page.className=(page.className||'')+' page-enter';
+ $('#main').replaceChildren(page);
  $('#fab').hidden=!['beranda','transaksi'].includes(k);renderAccount();
 }
 let cloudChannel=null,activeCloudUser=null,loadingCloudUser=null;
@@ -87,6 +89,37 @@ async function connectAccount(session){
  }
 }
 window.addEventListener('kantong-auth-change',event=>connectAccount(event.detail&&event.detail.session));
+// Refresh authoritative account data after returning from an email confirmation.
+let refreshingAccount=false;
+async function refreshAccountOnReturn(){
+ const current=window.KANTONG_CURRENT_USER;
+ if(!current?.id||refreshingAccount||document.hidden)return;
+ refreshingAccount=true;
+ try{
+  const {data,error}=await window.KantongCloud.client.auth.getUser();
+  if(error||data?.user?.id!==current.id||window.KANTONG_CURRENT_USER?.id!==current.id)return;
+  const changed=window.KANTONG_CURRENT_USER.email!==data.user.email;
+  if(changed){
+   const refreshed=await window.KantongCloud.client.auth.refreshSession();
+   if(refreshed.error||window.KANTONG_CURRENT_USER?.id!==current.id)return;
+   window.KANTONG_CURRENT_USER=refreshed.data.user||data.user;
+   if(!$('#dq').open)route();else renderAccount();
+   toast('Email akun diperbarui.','success');
+  }
+ }catch(error){console.warn('Account refresh unavailable',error?.code||'network')}
+ finally{refreshingAccount=false}
+}
+window.addEventListener('focus',refreshAccountOnReturn);
+document.addEventListener('visibilitychange',refreshAccountOnReturn);
+window.addEventListener('kantong-auth-notice',event=>toast(event.detail,'error'));
+document.addEventListener('click',event=>{
+ const menu=document.querySelector('.account-menu[open]');
+ if(menu&&!menu.contains(event.target))menu.open=false;
+});
+document.addEventListener('keydown',event=>{
+ const menu=document.querySelector('.account-menu[open]');
+ if(event.key==='Escape'&&menu){menu.open=false;menu.querySelector('summary')?.focus()}
+});
 window.addEventListener('kantong-cloud-error',event=>{
  const message=event.detail&&event.detail.message;
  toast('Sinkronisasi belum berhasil. Data lokal masih tersedia.','error');

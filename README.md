@@ -4,6 +4,7 @@ Aplikasi pencatat keuangan mahasiswa berbasis HTML, CSS, JavaScript, dan Supabas
 
 ## Fitur
 
+- Masuk: Google atau kode email enam digit, tanpa formulir kata sandi.
 - Beranda: saldo, jatah harian, grafik pengeluaran, dan notifikasi.
 - Transaksi: pencatatan, pencarian, pengubahan, dan penghapusan pemasukan/pengeluaran.
 - Anggaran: kategori bawaan dan kustom, batas bulanan, kartu yang dapat dihapus dan ditambahkan kembali.
@@ -30,7 +31,7 @@ supabase-migrations/      Riwayat migrasi database lama
 
 1. Unduh atau clone repo, lalu buka folder di VS Code.
 2. Jalankan `index.html` melalui Live Server (bukan file://).
-3. Untuk instalasi baru, ikuti [setup Supabase](docs/setup-supabase.md). Jangan jalankan ulang SQL jika database lama sudah berfungsi hanya untuk menguji V4.
+3. Untuk instalasi baru, ikuti [setup Supabase](docs/setup-supabase.md). Jangan jalankan ulang SQL jika database lama sudah berfungsi hanya untuk menguji perubahan antarmuka.
 
 Konfigurasi hosting statis tetap: publish directory adalah root repo, tanpa build command. Gunakan akun dan data uji ketika mencoba branch review.
 
