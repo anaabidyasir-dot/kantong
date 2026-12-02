@@ -4,7 +4,7 @@ Aplikasi pencatat keuangan mahasiswa berbasis HTML, CSS, JavaScript, dan Supabas
 
 ## Fitur
 
-- Masuk: Google atau kode email enam digit, tanpa formulir kata sandi.
+- Masuk: Google OAuth, dengan sesi yang dipertahankan di browser.
 - Beranda: saldo, jatah harian, grafik pengeluaran, dan notifikasi.
 - Transaksi: pencatatan, pencarian, pengubahan, dan penghapusan pemasukan/pengeluaran.
 - Anggaran: kategori bawaan dan kustom, batas bulanan, kartu yang dapat dihapus dan ditambahkan kembali.
@@ -15,7 +15,8 @@ Aplikasi pencatat keuangan mahasiswa berbasis HTML, CSS, JavaScript, dan Supabas
 ## Struktur proyek
 
 ```text
-index.html                Halaman masuk aplikasi
+index.html                Halaman sambutan, masuk, dan aplikasi
+auth-confirm.html         Halaman konfirmasi perubahan email
 supabase-config.js        Konfigurasi publik Supabase
 supabase-schema.sql       Skema keuangan dan RLS untuk instalasi baru
 _headers                  Header keamanan Netlify
@@ -43,7 +44,7 @@ Dengan Node.js 22 atau lebih baru:
 node --test tests/regression.test.cjs
 ```
 
-Tes tidak membutuhkan paket npm, kredensial, atau internet. Tes mencakup struktur file, sintaks, model keuangan, dan render DOM tiruan. Login, pengiriman email, RLS aktual, sinkronisasi lintas perangkat dan tampilan browser tetap perlu diuji manual.
+Tes tidak membutuhkan paket npm, kredensial, atau internet. Tes mencakup struktur file, sintaks, model keuangan, redirect email, dan render DOM tiruan. Login, pengiriman email, RLS aktual, sinkronisasi lintas perangkat dan tampilan browser tetap perlu diuji manual.
 
 ## Dokumentasi
 

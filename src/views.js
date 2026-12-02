@@ -85,14 +85,14 @@ function accountEditor(kind){
   try{
    if(window.KANTONG_CURRENT_USER?.id!==user.id)throw Error('Sesi berubah.');
    const client=window.KantongCloud.client;
-   const options=isName?undefined:{emailRedirectTo:KantongAuthRedirect.emailURL()};
+   const options=isName?undefined:{emailRedirectTo:KantongAuthRedirect.confirmationURL()};
    const {data,error}=await client.auth.updateUser(isName?{data:{full_name:value}}:{email:value},options);
    if(error)throw error;
    if(window.KANTONG_CURRENT_USER?.id!==user.id)return;
    if(data?.user)window.KANTONG_CURRENT_USER=data.user;
-   d.close();route();toast(isName?'Nama diperbarui.':data?.user?.email?.toLowerCase()===value.toLowerCase()?'Email diperbarui.':'Permintaan dikirim. Periksa email baru untuk konfirmasi.','success');
-  }catch(error){status.textContent=error?.status===429?'Terlalu banyak permintaan. Coba lagi nanti.':error?.code==='email_exists'?'Email ini sudah digunakan.':'Perubahan belum dapat disimpan. Periksa koneksi dan alamat email.';btn.disabled=false}
- }},h('h2',{id:'dialog-title',class:'dialog-title'},isName?'Ubah nama':'Ubah email'),fld(isName?'Nama':'Email baru',field),isName?'':h('p',{class:'mute sm'},'Buka tautan konfirmasi dari email terbaru. Jika email belum berubah, masuk kembali atau buka ulang Kantong.'),status,h('div',{class:'acts'},h('button',{type:'button',class:'btn ghost',onclick:()=>d.close()},'Batal'),h('button',{type:'submit',class:'btn'},'Simpan')));
+   d.close();route();toast(isName?'Nama diperbarui.':data?.user?.email?.toLowerCase()===value.toLowerCase()?'Email diperbarui.':'Permintaan dikirim. Periksa email lama dan baru untuk konfirmasi.','success');
+  }catch(error){status.textContent=error?.status===429?'Terlalu banyak permintaan. Coba lagi nanti.':['email_exists','user_already_exists'].includes(error?.code)?'Email ini sudah digunakan.':error?.code==='unexpected_failure'?'Email konfirmasi gagal dikirim. Pengelola perlu memeriksa SMTP dan log Supabase.':'Perubahan belum dapat disimpan. Periksa koneksi, alamat email, dan konfigurasi redirect.';btn.disabled=false}
+ }},h('h2',{id:'dialog-title',class:'dialog-title'},isName?'Ubah nama':'Ubah email'),fld(isName?'Nama':'Email baru',field),isName?'':h('p',{class:'mute sm'},'Email akun Kantong berbeda dari identitas login Google. Periksa email lama dan baru, lalu kembali ke Kantong setelah semua konfirmasi selesai. Tetap gunakan akun Google yang sama untuk masuk.'),status,h('div',{class:'acts'},h('button',{type:'button',class:'btn ghost',onclick:()=>d.close()},'Batal'),h('button',{type:'submit',class:'btn'},'Simpan')));
  d.setAttribute('aria-labelledby','dialog-title');d.removeAttribute('aria-label');d.replaceChildren(form);d.showModal();
 }
 function accountSettings(){

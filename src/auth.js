@@ -1,196 +1,93 @@
-/* Passwordless sign-in: Google OAuth or a six-digit email code. */
+/* Public entry screens and Google OAuth session lifecycle. */
 (() => {
   'use strict';
   const screen = document.getElementById('auth-screen');
-  const $ = selector => screen.querySelector(selector);
-  let pendingEmail = '';
-  let busy = false;
-  let cooldownTimer;
-  const resendAfter = new Map();
   const auth = () => window.KantongCloud.client.auth;
+  let busy = false;
+  let signedOutPage = 'welcome';
+  const brand = '<div class="auth-brand"><img src="assets/logo.webp" width="40" height="40" alt=""><span>Kantong</span></div>';
 
-  function message(text, kind = 'error') {
-    const box = $('#auth-message');
-    if (!box) return;
-    box.textContent = text || '';
-    box.className = 'auth-message ' + kind;
-    box.hidden = !text;
+  function message(text) {
+    const box = screen.querySelector('#auth-message');
+    if (box) { box.textContent = text; box.hidden = !text; }
   }
 
-  function errorMessage(error, action) {
-    const code = error?.code || '';
-    if (error?.status === 429 || /rate_limit|over_email_send|over_request/.test(code))
-      return 'Terlalu banyak permintaan. Coba lagi dalam beberapa saat.';
-    if (code === 'otp_expired' || (action === 'verify' && error?.status === 403))
-      return 'Kode salah atau sudah kedaluwarsa. Periksa kode atau kirim ulang.';
-    if (code === 'email_address_invalid' || code === 'validation_failed')
-      return 'Periksa kembali alamat email atau kode yang kamu masukkan.';
-    if (code === 'email_address_not_authorized')
-      return 'Pengiriman email belum tersedia untuk alamat ini. Hubungi pengelola Kantong.';
-    if (code === 'provider_disabled' || code === 'signup_disabled')
-      return 'Metode masuk belum aktif. Hubungi pengelola Kantong.';
-    return action === 'verify' ? 'Kode belum berhasil diverifikasi. Periksa koneksi dan coba lagi.' :
-      action === 'google' ? 'Belum bisa masuk dengan Google. Coba lagi.' :
-      'Kode belum bisa dikirim. Periksa koneksi dan coba lagi.';
+  function focusHeading() {
+    screen.querySelector('h1')?.focus();
   }
 
-  function renderLoading() {
-    screen.innerHTML = '';
-    const card = document.createElement('section');
-    card.className = 'auth-card';
-    const heading = document.createElement('h1');
-    heading.textContent = 'Menyiapkan Kantong';
-    const p = document.createElement('p');
-    p.textContent = 'Memuat catatan akunmu.';
-    const mark=document.createElement('img');mark.src='assets/logo.webp';mark.alt='';mark.className='loading-logo';
-    const track=document.createElement('div');track.className='loading-track';track.setAttribute('role','progressbar');track.setAttribute('aria-label','Memuat akun');track.append(document.createElement('i'));
-    card.classList.add('loading-card');card.append(mark,heading,p,track);
-    screen.append(card);
+  function renderWelcome(focus = false) {
+    signedOutPage = 'welcome';
+    screen.innerHTML = `<section class="welcome-layout entry-motion" aria-labelledby="welcome-title">
+      <div class="welcome-copy">
+        ${brand}
+        <div class="welcome-main">
+          <h1 id="welcome-title" tabindex="-1">Kenali ke mana<br>uangmu pergi.</h1>
+          <p>Catat pemasukan dan pengeluaran, atur anggaran, dan sisihkan uang untuk tujuanmu.</p>
+          <button type="button" class="welcome-cta">CATAT UANGKU <span aria-hidden="true">→</span></button>
+        </div>
+        <small class="welcome-footer">Kantong · Pencatat keuangan pribadi</small>
+      </div>
+      <div class="welcome-visual" aria-label="Contoh tampilan catatan keuangan">
+        <div class="preview-ledger">
+          <div class="preview-top"><span>Ringkasan bulan ini</span><span class="preview-example">Contoh</span></div>
+          <p class="preview-label">Saldo tersedia</p>
+          <strong class="preview-balance">Rp 850.000</strong>
+          <div class="preview-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="preview-totals"><div><span>Pemasukan</span><b>Rp 1.200.000</b></div><div><span>Pengeluaran</span><b>Rp 350.000</b></div></div>
+          <div class="preview-row"><span>Makan</span><b>Rp 150.000</b></div>
+          <div class="preview-row"><span>Transportasi</span><b>Rp 80.000</b></div>
+          <div class="preview-row"><span>Lainnya</span><b>Rp 120.000</b></div>
+        </div>
+      </div>
+    </section>`;
+    screen.querySelector('.welcome-cta').addEventListener('click', () => renderLogin(true));
+    if (focus) focusHeading();
   }
 
-  function renderSetup() {
-    screen.innerHTML = '';
-    const card = document.createElement('section');
-    card.className = 'auth-card';
-    const heading = document.createElement('h1');
-    heading.textContent = 'Hubungkan Kantong ke Supabase';
-    const p = document.createElement('p');
-    p.textContent = window.KantongCloud && window.KantongCloud.setupMessage
-      ? window.KantongCloud.setupMessage
-      : 'Isi konfigurasi Supabase sebelum akun dapat digunakan.';
-    const ol = document.createElement('ol');
-    [
-      'Buka Supabase Dashboard untuk project Kantong.',
-      'Salin Project URL dan Publishable key dari Project Settings → API Keys.',
-      'Buka file supabase-config.js di GitHub, lalu isi publishableKey. Jangan gunakan service_role key.',
-      'Jalankan supabase-schema.sql di SQL Editor.'
-    ].forEach(text => {
-      const li = document.createElement('li');
-      li.textContent = text;
-      ol.append(li);
-    });
-    card.append(heading, p, ol);
-    screen.append(card);
-  }
-
-
-  function renderAuth() {
-    clearInterval(cooldownTimer);
-    const step = Boolean(pendingEmail);
-    const card = document.createElement('section');
-    card.className = 'auth-card auth-entry';
-    card.innerHTML = `
-      <div class="auth-brand"><span class="auth-brand-mark"><img src="assets/logo.webp" alt=""></span><span>Kantong</span></div>
-      <h1>${step ? 'Periksa emailmu' : 'Masuk ke Kantong'}</h1>
-      <p class="auth-intro"></p>
-      ${step ? '' : '<button type="button" class="auth-google"><img src="assets/google.svg" width="20" height="20" alt="">Lanjutkan dengan Google</button><div class="auth-divider">atau</div>'}
-      <form class="auth-form" novalidate>
-        <label>${step ? 'Kode verifikasi' : 'Email'}
-          ${step ? '<input name="otp" class="otp-input" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required>' : '<input name="email" type="email" autocomplete="email" maxlength="254" placeholder="nama@email.com" required>'}
-        </label>
-        <button type="submit" class="btn auth-submit">${step ? 'Verifikasi' : 'Kirim Kode Masuk'}</button>
-      </form>
-      ${step ? '<div class="auth-links"><button type="button" data-resend>Kirim ulang kode</button><button type="button" data-back>Ubah email</button></div>' : '<p class="auth-note">Belum punya akun? Akun dibuat otomatis saat email terverifikasi atau kamu masuk dengan Google.</p>'}
-      <p id="auth-message" class="auth-message" role="status" hidden></p>`;
-    card.querySelector('.auth-intro').textContent = step
-      ? 'Masukkan 6 digit kode yang dikirim ke ' + pendingEmail + '.'
-      : 'Buka catatan keuanganmu tanpa kata sandi.';
-    screen.replaceChildren(card);
-    const form = card.querySelector('form');
-    const input = form.querySelector('input');
-    const submit = form.querySelector('button');
-    const google = card.querySelector('.auth-google');
-    const resend = card.querySelector('[data-resend]');
-    const back = card.querySelector('[data-back]');
-    const emailForStep = pendingEmail;
-    function updateControls() {
-      const seconds = Math.max(0, Math.ceil(((resendAfter.get(emailForStep) || 0) - Date.now()) / 1000));
-      input.disabled = busy;
-      submit.disabled = busy;
-      if (google) google.disabled = busy;
-      if (back) back.disabled = busy;
-      if (resend) {
-        resend.disabled = busy || seconds > 0;
-        resend.textContent = seconds ? 'Kirim ulang (' + seconds + ' dtk)' : 'Kirim ulang kode';
-      }
-    }
-    function setBusy(value) { busy = value; updateControls(); }
-    updateControls();
-    if (step) {
-      cooldownTimer = setInterval(() => {
-        if (!card.isConnected) { clearInterval(cooldownTimer); return; }
-        updateControls();
-      }, 500);
-      input.addEventListener('input', () => { input.value = input.value.replace(/[^0-9]/g, '').slice(0, 6); });
-      back.addEventListener('click', () => {
-        if (busy) return;
-        pendingEmail = '';
-        renderAuth();
-        const emailInput = $('[name=email]');
-        emailInput.value = emailForStep;
-        emailInput.focus();
-      });
-      resend.addEventListener('click', async () => {
-        if (busy || Date.now() < (resendAfter.get(emailForStep) || 0)) return;
-        setBusy(true);
-        try {
-          await sendCode(emailForStep);
-          message('Kode baru dikirim. Gunakan kode dari email terbaru.', 'success');
-        } catch (error) { message(errorMessage(error, 'send')); }
-        finally { setBusy(false); }
-      });
-    }
-    if (google) google.addEventListener('click', async () => {
+  function renderLogin(focus = false) {
+    signedOutPage = 'login';
+    screen.innerHTML = `<section class="auth-card auth-entry entry-motion" aria-labelledby="login-title">
+      ${brand}
+      <button type="button" class="auth-back"><span aria-hidden="true">←</span> Kembali</button>
+      <h1 id="login-title" tabindex="-1">Masuk ke Kantong</h1>
+      <p>Gunakan akun Google untuk membuka catatan keuanganmu.</p>
+      <button type="button" class="auth-google"><img src="assets/google.svg" width="20" height="20" alt=""><span>Lanjutkan dengan Google</span></button>
+      <p id="auth-message" class="auth-message error" role="status" hidden></p>
+      <p class="auth-note">Akun baru dibuat saat pertama kali masuk. Sudah punya catatan? Gunakan akun Google yang terhubung dengan Kantong.</p>
+    </section>`;
+    const google = screen.querySelector('.auth-google');
+    const back = screen.querySelector('.auth-back');
+    back.addEventListener('click', () => { if (!busy) renderWelcome(true); });
+    google.addEventListener('click', async () => {
       if (busy) return;
-      setBusy(true);
+      busy = true;
+      google.disabled = back.disabled = true;
+      google.querySelector('span').textContent = 'Membuka Google…';
+      message('');
       try {
         const { error } = await auth().signInWithOAuth({
           provider: 'google',
-          options: { redirectTo: window.location.origin + window.location.pathname }
+          options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } }
         });
         if (error) throw error;
-      } catch (error) { message(errorMessage(error, 'google')); setBusy(false); }
-    });
-    form.addEventListener('submit', async event => {
-      event.preventDefault();
-      if (busy) return;
-      const value = input.value.trim();
-      if (!step && (!value || !input.validity.valid)) {
-        message('Masukkan alamat email yang benar.'); input.focus(); return;
-      }
-      if (step && !/^[0-9]{6}$/.test(value)) {
-        message('Masukkan tepat 6 digit kode.'); input.focus(); return;
-      }
-      setBusy(true);
-      submit.textContent = step ? 'Memverifikasi…' : 'Mengirim…';
-      try {
-        if (step) {
-          const { data, error } = await auth().verifyOtp({ email: emailForStep, token: value, type: 'email' });
-          if (error) throw error;
-          if (!data?.session) throw Error('No session');
-          pendingEmail = '';
-          clearInterval(cooldownTimer);
-          showSignedIn(data.session);
-        } else {
-          const email = value.toLowerCase();
-          if (Date.now() >= (resendAfter.get(email) || 0)) await sendCode(email);
-          pendingEmail = email;
-          busy = false;
-          renderAuth();
-          $('[name=otp]').focus();
-        }
-      } catch (error) { message(errorMessage(error, step ? 'verify' : 'send')); }
-      finally {
-        setBusy(false);
-        submit.textContent = step ? 'Verifikasi' : 'Kirim Kode Masuk';
+      } catch (error) {
+        busy = false;
+        google.disabled = back.disabled = false;
+        google.querySelector('span').textContent = 'Lanjutkan dengan Google';
+        message(error?.code === 'provider_disabled' ? 'Login Google belum diaktifkan.' : 'Belum bisa membuka Google. Periksa koneksi dan coba lagi.');
       }
     });
+    if (focus) focusHeading();
   }
 
-  async function sendCode(email) {
-    const { error } = await auth().signInWithOtp({ email, options: { shouldCreateUser: true } });
-    if (error) throw error;
-    resendAfter.set(email, Date.now() + 60000);
+  function renderLoading() {
+    screen.innerHTML = '<section class="auth-card loading-card"><img class="loading-logo" src="assets/logo.webp" alt=""><h1>Menyiapkan Kantong</h1><p>Memuat catatan akunmu.</p><div class="loading-track" role="progressbar" aria-label="Memuat akun"><i></i></div></section>';
+  }
+
+  function renderSetup() {
+    screen.innerHTML = '<section class="auth-card"><h1>Kantong belum terhubung</h1><p>Periksa koneksi dan konfigurasi Supabase, lalu muat ulang halaman.</p><button type="button" class="welcome-cta">Muat ulang</button></section>';
+    screen.querySelector('button').addEventListener('click', () => location.reload());
   }
 
   function showSignedIn(session) {
@@ -200,7 +97,6 @@
     const changed = Boolean(previous && user && previous.id !== user.id);
     if (changed) window.KANTONG_CLOUD_READY = false;
     const loading = Boolean(user && (!window.KANTONG_CLOUD_READY || changed));
-    if (user) { clearInterval(cooldownTimer); pendingEmail = ''; }
     if (loading) renderLoading();
     screen.hidden = Boolean(user && !loading);
     document.body.classList.toggle('auth-signed-out', !user || loading);
@@ -211,30 +107,41 @@
   }
 
   async function start() {
-    document.body.classList.add('auth-booting');
-    if (!window.KantongCloud?.configured) {
-      document.body.classList.add('auth-signed-out');
-      renderSetup();
-      return;
+    renderLoading();
+    if (!window.KantongCloud?.configured) { renderSetup(); return; }
+    const { data, error } = await auth().getSession();
+    if (error) throw error;
+    if (!data.session) {
+      if (KantongAuthRedirect.callbackError) {
+        renderLogin();
+        message('Tautan autentikasi tidak valid atau kedaluwarsa. Silakan masuk kembali.');
+      } else renderWelcome();
     }
-    renderAuth();
+    showSignedIn(data.session);
     auth().onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_OUT') { pendingEmail = ''; busy = false; renderAuth(); }
+      if (event === 'SIGNED_OUT') { busy = false; renderWelcome(); }
+      else if (!session && signedOutPage === 'welcome' && !screen.querySelector('.welcome-layout')) renderWelcome();
       showSignedIn(session);
     });
-    const { data, error } = await auth().getSession();
-    showSignedIn(error ? null : data.session);
-    if (error || KantongAuthRedirect.callbackError) {
-      const text = 'Tautan autentikasi tidak valid atau sudah kedaluwarsa. Minta tautan baru atau masuk kembali.';
-      if (data?.session) setTimeout(() => window.dispatchEvent(new CustomEvent('kantong-auth-notice', { detail: text })), 0);
-      else message(text);
+    if (data.session && KantongAuthRedirect.callbackError) {
+      setTimeout(() => window.dispatchEvent(new CustomEvent('kantong-auth-notice', {detail:'Tautan tidak dapat digunakan. Periksa status email pada Setting.'})), 0);
+    }
+    // An email confirmation may have completed in a different tab or device.
+    if (data.session) {
+      const fresh = await auth().getUser();
+      if (!fresh.error && fresh.data?.user?.id === data.session.user.id &&
+          fresh.data.user.email !== data.session.user.email &&
+          window.KANTONG_CURRENT_USER?.id === data.session.user.id) {
+        await auth().refreshSession();
+      }
     }
   }
 
   start().catch(() => {
+    if (window.KANTONG_CURRENT_USER) return;
     document.body.classList.remove('auth-booting');
     document.body.classList.add('auth-signed-out');
-    renderAuth();
+    renderLogin();
     message('Kantong belum bisa terhubung. Muat ulang halaman dan coba lagi.');
   });
 })();

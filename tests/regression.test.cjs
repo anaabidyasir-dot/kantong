@@ -12,16 +12,21 @@ test('financial model and simulated page rendering',()=>{const app=read('src/app
 
 test('public email redirects',()=>{const ctx={URL};vm.createContext(ctx);vm.runInContext(read('src/auth-redirect.js'),ctx);const check=vm.runInContext('KantongAuthRedirect',ctx);assert.equal(check.emailURL({origin:'https://preview.example.com',pathname:'/'},{}),'https://preview.example.com/');assert.throws(()=>check.emailURL({origin:'http://127.0.0.1:5500',pathname:'/index.html'},{}));assert.equal(check.emailURL({origin:'http://127.0.0.1:5500',pathname:'/index.html'},{publicAppUrl:'https://app.example.com/'}),'https://app.example.com/');for(const url of ['http://app.example.com','https://localhost','https://127.0.0.1','https://app.example.com/#token','https://user:pass@app.example.com'])assert.equal(check.publicURL(url),null,url)});
 
-test('passwordless auth contract and accessible UI',()=>{
- const auth=read('src/auth.js'),cloud=read('src/supabase-client.js'),views=read('src/views.js');
- assert.match(auth,/signInWithOtp\(\{ email, options: \{ shouldCreateUser: true \}/);
- assert.match(auth,/verifyOtp\(\{ email: emailForStep, token: value, type: 'email' \}/);
- assert.match(auth,/signInWithOAuth/);
- assert.match(auth,/autocomplete="one-time-code"/);
- assert.match(auth,/60000/);
- assert.doesNotMatch(auth,/signInWithPassword|resetPasswordForEmail|\.signUp\(/);
+test('Google entry and isolated email confirmation contract',()=>{
+ const auth=read('src/auth.js'),cloud=read('src/supabase-client.js'),views=read('src/views.js'),confirm=read('src/email-confirm.js');
+ assert.match(auth,/CATAT UANGKU/);
+ assert.match(auth,/provider: 'google'/);
+ assert.doesNotMatch(auth,/signInWithOtp|signInWithPassword|resetPasswordForEmail|\.signUp\(/);
  assert.match(cloud,/persistSession: true/);
  assert.match(cloud,/autoRefreshToken: true/);
- assert.doesNotMatch(views,/Periksa status email/);
+ assert.match(views,/KantongAuthRedirect\.confirmationURL\(\)/);
  assert.match(views,/account-logout/);
+ assert.match(confirm,/persistSession: false/);
+ assert.match(confirm,/verifyOtp\(\{ token_hash: token, type: 'email_change' \}\)/);
+ assert.match(confirm,/history\.replaceState/);
+ new vm.Script(confirm);
+ const ctx={URL};vm.createContext(ctx);vm.runInContext(read('src/auth-redirect.js'),ctx);
+ const helper=vm.runInContext('KantongAuthRedirect',ctx);
+ assert.equal(helper.confirmationURL({origin:'https://preview.example.com',pathname:'/'},{}),'https://preview.example.com/auth-confirm.html');
+ assert.equal(helper.confirmationURL({origin:'http://127.0.0.1:5500',pathname:'/index.html'},{publicAppUrl:'https://app.example.com/'}),'https://app.example.com/auth-confirm.html');
 });
