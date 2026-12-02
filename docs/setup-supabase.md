@@ -1,33 +1,52 @@
 # Setup Supabase dan deployment
 
-Untuk pengguna yang sudah memiliki Kantong aktif, V4 tidak membutuhkan migrasi database. Gunakan konfigurasi lama dan akun uji.
+Kantong adalah aplikasi statis. Perubahan passwordless tidak memerlukan migrasi tabel keuangan.
 
 ## Instalasi baru
 
-1. Buat proyek Supabase.
-2. Salin Project URL dan publishable key (atau anon key publik yang sesuai) ke `supabase-config.js`. Jangan pernah memasukkan service-role key atau secret key ke frontend.
-3. Buka SQL Editor, jalankan `supabase-schema.sql` dari root repo. Skema membuat tabel `user_data`, kebijakan RLS per pengguna, dan konfigurasi Realtime. Jangan jalankan skema arsip MySpace.
-4. Di Authentication, aktifkan email/password dan konfirmasi email sesuai kebutuhan. Untuk Google, aktifkan provider Google dan masukkan Client ID serta Client Secret dari Google Cloud Console di Supabase, bukan GitHub. Gunakan callback URL persis yang ditampilkan Supabase.
-5. Pada Authentication → URL Configuration, atur Site URL ke domain produksi serta Redirect URLs untuk localhost dan domain preview yang benar. Jangan menambahkan wildcard yang terlalu luas.
+1. Buat proyek Supabase. Isi Project URL dan publishable key di supabase-config.js. Jangan memasukkan service-role key atau secret key.
+2. Untuk instalasi baru saja, jalankan supabase-schema.sql di SQL Editor. Skema mengaktifkan RLS per pengguna. Jangan jalankan skema arsip MySpace.
+3. Aktifkan provider Email, Confirm email, dan pendaftaran pengguna baru. Aktifkan Google jika diperlukan; masukkan Client ID dan Secret di Supabase, bukan GitHub. Gunakan callback URL yang ditampilkan Supabase.
+4. Pada Authentication → URL Configuration, gunakan domain produksi sebagai Site URL dan masukkan alamat preview HTTPS serta alamat localhost yang benar sebagai Redirect URLs.
 
-## Hosting Netlify
+## Kode masuk
 
-Hubungkan repository. Untuk aplikasi statis ini, tidak ada build command, publish directory `.`, dan production branch `main`. File `_headers` berada di root untuk menetapkan CSP dan header keamanan. Deploy preview atau Live Server dapat dipakai untuk review tanpa merge.
+Pada Authentication → Email Templates, ubah Magic Link dan Confirm signup agar memuat kode:
 
-## Pemeriksaan manual
+```html
+<h2>Kode masuk Kantong</h2>
+<p>Masukkan kode ini di Kantong:</p>
+<p>{{ .Token }}</p>
+<p>Abaikan email ini jika kamu tidak meminta kode.</p>
+```
 
-- Uji daftar, login, logout, Google OAuth dan pemulihan email pada akun uji.
-- Uji perubahan email dan akses data dari dua akun berbeda. RLS harus mencegah akses antar akun.
-- Buat transaksi, anggaran, target tabungan dan cek hasil setelah refresh.
-- Uji dua perangkat dengan akun sama, termasuk offline lalu online. Simpan cadangan; penyimpanan snapshot JSON saat ini tidak menjamin penggabungan perubahan serentak.
-- Periksa tampilan 320, 390, 768 dan 1280 piksel serta navigasi keyboard.
+Atur panjang email OTP enam digit jika tersedia pada pengaturan Email provider. Pastikan kode benar-benar enam digit dalam email. Jangan gunakan ConfirmationURL pada kedua template bila ingin kode saja. Gunakan proyek Supabase uji terpisah sebelum mengganti template produksi: perubahan template memengaruhi seluruh aplikasi yang terhubung. SMTP bawaan hanya untuk pengujian terbatas (alamat anggota organisasi dan batas pengiriman rendah); gunakan custom SMTP untuk pengguna umum. Cooldown 60 detik pada UI bukan pengganti rate limit server.
 
-MySpace tidak digunakan lagi. Tabel, bucket dan file lama tidak dihapus otomatis. Lihat [arsip](legacy/README.md) jika membutuhkan data lama.
+## Perubahan email
 
-## Konfirmasi perubahan email dari HP
+Pertahankan Confirm email. Pada Email provider, Secure email change mengharuskan konfirmasi alamat lama dan baru. Jika pemilik proyek memilih konfirmasi alamat baru saja, nonaktifkan opsi tersebut setelah mempertimbangkan risiko pengambilalihan akun dari sesi yang dicuri. Jangan matikan RLS atau konfirmasi email. Aktifkan notifikasi keamanan perubahan email bila tersedia.
 
-1. Jalankan V5 pada Netlify Deploy Preview melalui HTTPS. Jika perlu meminta tautan dari Live Server, isi publicAppUrl di supabase-config.js dengan URL preview atau produksi HTTPS yang benar, bukan localhost.
-2. Pada Supabase Authentication → URL Configuration, set Site URL ke domain produksi sebenarnya; tambahkan URL preview persis (termasuk trailing slash/path) dan URL lokal bila perlu untuk Google OAuth. Jangan jadikan localhost Site URL produksi.
-3. Jika menggunakan template email khusus, gunakan variabel ConfirmationURL bawaan untuk tautan konfirmasi. Jangan ubah token atau hardcode localhost. Pertahankan Secure email change.
-4. Kirim permintaan perubahan email baru dari V5. Jika Secure email change aktif, konfirmasi di email lama dan baru. Tautan lama yang dibuat sebelum perbaikan tidak dapat ditulis ulang oleh kode ini.
-5. Buka Kantong, masuk dengan akun yang sama dan tekan Periksa status email di Setting. Jika masih gagal, cek status pengguna di Authentication → Users, allowlist redirect, log Auth, dan batas pengiriman email. Jangan bagikan tautan konfirmasi atau token.
+Gunakan template Change Email Address dengan tautan bawaan:
+
+```html
+<h2>Konfirmasi email baru</h2>
+<p><a href="{{ .ConfirmationURL }}">Konfirmasi email baru</a></p>
+<p>Abaikan jika kamu tidak meminta perubahan ini.</p>
+```
+
+Minta tautan baru melalui preview HTTPS. Redirect harus masuk allowlist, termasuk path dan trailing slash. Jika meminta dari Live Server, publicAppUrl harus menunjuk ke alamat HTTPS yang benar. Tautan lama atau yang telah dipakai tidak dapat diperbaiki dari frontend. Nonaktifkan link tracking SMTP jika mengubah tautan autentikasi. Buka kembali Kantong setelah konfirmasi; status akun diperbarui ketika tab aktif kembali atau ketika masuk ulang. Periksa Authentication → Users dan Logs bila masih gagal. Jangan membagikan token atau tautan konfirmasi.
+
+## Netlify dan review
+
+Gunakan publish directory root (.), tanpa build command, production branch main. Buka Deploy Preview dari pull request. Jika preview gagal, periksa Deploys dan URL allowlist. Gunakan akun dan proyek uji; branch terpisah tidak otomatis membuat database terpisah.
+
+## Pemeriksaan sebelum merge
+
+- Jalankan node --test tests/regression.test.cjs.
+- Uji Google, email baru/lama, OTP salah, expired, resend, logout dan reload.
+- Uji pengubahan nama dan email, termasuk membuka tautan di perangkat lain.
+- Uji pemisahan data dua akun, transaksi, anggaran, tabungan, utang, cadangan dan sinkronisasi.
+- Periksa tampilan 320, 390, 768 dan 1280 piksel, navigasi keyboard dan reduced motion.
+- Perhatikan bahwa snapshot JSON belum mendukung penggabungan perubahan simultan.
+
+Tabel dan arsip MySpace tidak dihapus. Lihat [arsip](legacy/README.md) bila perlu.

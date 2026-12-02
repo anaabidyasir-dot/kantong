@@ -2,7 +2,7 @@
 
 ## Masuk
 
-Masuk dengan email atau Google jika provider telah diaktifkan. Jika lupa kata sandi, gunakan tautan pemulihan pada layar login. Menu Setting menyediakan perubahan nama dan email; perubahan email mengikuti konfirmasi Supabase.
+Pilih Google atau masukkan email dan tekan Kirim Kode Masuk. Masukkan enam digit dari email terbaru. Akun baru dibuat melalui alur yang sama. Jika perlu, kirim ulang setelah 60 detik. Menu Setting menyediakan perubahan nama dan email; buka tautan konfirmasi email dan kembali ke Kantong.
 
 ## Beranda
 

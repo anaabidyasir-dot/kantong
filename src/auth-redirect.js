@@ -17,5 +17,6 @@ const KantongAuthRedirect=(()=>{
   if(configured)return configured;
   throw new Error('Buka Kantong melalui alamat HTTPS Netlify atau isi publicAppUrl sebelum meminta tautan email. Localhost tidak dapat dibuka dari HP.');
  }
- return Object.freeze({publicURL,emailURL});
+ const callbackError=typeof window!=='undefined'&&[window.location.search,window.location.hash.slice(1)].some(value=>new URLSearchParams(value).has('error')||new URLSearchParams(value).has('error_code'));
+ return Object.freeze({publicURL,emailURL,callbackError});
 })();

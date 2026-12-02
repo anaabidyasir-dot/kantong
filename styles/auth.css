@@ -50,3 +50,15 @@ aside { display:flex; flex-direction:column; }
 .auth-google:hover { background:#f8faf9; }
 .auth-google-mark { display:grid; place-items:center; width:1.35rem; height:1.35rem; border:1px solid #d6dfda; border-radius:50%; color:#4285f4; font-weight:850; font-family:Arial,sans-serif; }
 .auth-google:disabled { opacity:.55; cursor:wait; }
+
+/* Passwordless card */
+.auth-card{max-width:440px;border-radius:18px;box-shadow:0 12px 36px #19372b12}
+.auth-brand{margin-bottom:1.5rem}
+.auth-google{border-color:#bdcbc4;border-radius:10px;font-weight:650;min-height:48px}
+.auth-divider{margin:1.15rem 0}
+.auth-form input{border-radius:10px;font-weight:500}
+.auth-submit{border-radius:10px;background:#115e49}
+.auth-form .otp-input{font-size:1.4rem;letter-spacing:.4em;font-variant-numeric:tabular-nums;text-align:center}
+.auth-links button:disabled{color:var(--mute);cursor:default}
+.auth-card .auth-note{font-size:.8rem;margin:1.15rem 0 0}
+.auth-entry{animation:kantong-enter .18s ease-out both}

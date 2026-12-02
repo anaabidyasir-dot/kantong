@@ -14,4 +14,7 @@ Data keuangan disimpan sebagai snapshot JSON per user_id. RLS adalah batas akses
 
 MySpace tidak dimuat, tidak memiliki route, dan API frontend MySpace dihapus. Migrasi historis disimpan; tidak ada operasi destruktif di database lama. Penyimpanan snapshot masih berisiko konflik jika beberapa perangkat menulis bersamaan; perlu strategi konflik server sebelum menganggap sinkronisasi sepenuhnya andal.
 
-V5 menggunakan hiddenBudgets sebagai penanda arsip kartu anggaran dan pilihan kategori pengeluaran baru. Laporan historis tetap menggunakan semua kategori. Redirect email dipusatkan pada src/auth-redirect.js dan memerlukan tujuan HTTPS publik.
+Kantong menggunakan hiddenBudgets sebagai penanda arsip kartu anggaran dan pilihan kategori pengeluaran baru. Laporan historis tetap menggunakan semua kategori. Redirect email dipusatkan pada src/auth-redirect.js dan memerlukan tujuan HTTPS publik.
+
+
+Autentikasi menggunakan Google OAuth dan email OTP. Sesi Supabase dipertahankan. Template email dan pembatasan permintaan berada di Supabase; aplikasi hanya menerapkan cooldown antarmuka. Status email diambil ulang saat tab aktif kembali.
