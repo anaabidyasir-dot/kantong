@@ -17,4 +17,4 @@ MySpace tidak dimuat, tidak memiliki route, dan API frontend MySpace dihapus. Mi
 Kantong menggunakan hiddenBudgets sebagai penanda arsip kartu anggaran dan pilihan kategori pengeluaran baru. Laporan historis tetap menggunakan semua kategori. Redirect email dipusatkan pada src/auth-redirect.js dan memerlukan tujuan HTTPS publik.
 
 
-Autentikasi menggunakan Google OAuth dan email OTP. Sesi Supabase dipertahankan. Template email dan pembatasan permintaan berada di Supabase; aplikasi hanya menerapkan cooldown antarmuka. Status email diambil ulang saat tab aktif kembali.
+Antarmuka masuk menggunakan Google OAuth. Sesi Supabase dipertahankan. Halaman auth-confirm.html dan src/email-confirm.js memproses konfirmasi email melalui client terpisah tanpa menyimpan sesi verifikasi. Status email diambil ulang saat aplikasi dibuka atau tab kembali aktif. Template email dan pembatasan permintaan berada di Supabase.

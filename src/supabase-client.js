@@ -110,7 +110,7 @@
         }, { onConflict: 'user_id' });
         if (pendingError) throw pendingError;
         localStorage.removeItem(pendingFinanceKey(user.id));
-        lastLocalFinanceWrite = updatedAt;
+        lastLocalFinanceWrite.set(user.id, updatedAt);
         if (JSON.stringify(pendingFinance) === JSON.stringify(cached)) pendingFinance = null;
         return cached;
       }

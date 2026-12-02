@@ -2,7 +2,7 @@
 
 ## Masuk
 
-Pilih Google atau masukkan email dan tekan Kirim Kode Masuk. Masukkan enam digit dari email terbaru. Akun baru dibuat melalui alur yang sama. Jika perlu, kirim ulang setelah 60 detik. Menu Setting menyediakan perubahan nama dan email; buka tautan konfirmasi email dan kembali ke Kantong.
+Tekan CATAT UANGKU, lalu Lanjutkan dengan Google. Gunakan akun Google yang terhubung dengan catatanmu. Pada Setting, perubahan email akun Kantong memerlukan konfirmasi melalui email. Periksa kedua alamat jika Secure email change aktif, lalu kembali ke Kantong. Perubahan email tidak mengganti akun Google yang digunakan untuk masuk.
 
 ## Beranda
 

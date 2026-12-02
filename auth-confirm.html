@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Konfirmasi email | Kantong</title>
+<link rel="icon" href="assets/logo.webp" type="image/webp">
+<link rel="stylesheet" href="styles/base.css">
+<link rel="stylesheet" href="styles/auth.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.1" defer></script>
+<script src="supabase-config.js" defer></script>
+<script src="src/email-confirm.js" defer></script>
+</head>
+<body>
+<main id="auth-screen">
+  <section class="auth-card" aria-labelledby="confirm-title">
+    <div class="auth-brand"><img src="assets/logo.webp" width="40" height="40" alt=""><span>Kantong</span></div>
+    <h1 id="confirm-title">Konfirmasi email</h1>
+    <p id="confirm-status" role="status">Memeriksa tautan…</p>
+    <button type="button" class="welcome-cta" id="confirm-action" hidden>Konfirmasi email</button>
+    <a class="auth-back" href="./">Kembali ke Kantong</a>
+    <noscript><p>Aktifkan JavaScript untuk mengonfirmasi email.</p></noscript>
+  </section>
+</main>
+</body>
+</html>
