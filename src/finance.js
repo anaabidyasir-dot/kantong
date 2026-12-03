@@ -16,7 +16,8 @@ function clean(d){
  const A=x=>Array.isArray(x)?x.slice(0,5000).filter(v=>v&&typeof v==='object'&&!Array.isArray(v)):[];
  b.tx=A(d.tx).map((t,i)=>{
   const type=t.type==='in'?'in':'out';
-  return{id:str(t.id,40)||'tx-'+i,date:dt(t.date),type,cat:catName(t.cat)||'Lainnya',amt:num(t.amt),title:str(t.title,80).trim(),note:str(t.note,240)};
+  const receipt = typeof t.receipt === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(t.receipt) ? {receipt:t.receipt} : {};
+  return{...receipt,id:str(t.id,40)||'tx-'+i,date:dt(t.date),type,cat:catName(t.cat)||'Lainnya',amt:num(t.amt),title:str(t.title,80).trim(),note:str(t.note,240)};
  }).filter(t=>t.date&&t.amt>0);
  if(d.bud&&typeof d.bud==='object'&&!Array.isArray(d.bud))for(const [c,v] of Object.entries(d.bud).slice(0,500)){const name=catName(c);if(name&&num(v)>0)b.bud[name]=num(v)}
  for(const type of ['out','in']){

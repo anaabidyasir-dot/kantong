@@ -81,3 +81,19 @@ dialog#dq[open]::backdrop{animation:kantong-backdrop .18s ease-out both}
 .btn:active:not(:disabled),.icon-btn:active,.chip:active{transform:scale(.98)}
 @keyframes kantong-enter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @keyframes kantong-backdrop{from{opacity:0}to{opacity:1}}
+
+.tx-tool {border:1px solid var(--line); border-radius:12px; margin:.5rem 0; overflow:hidden}
+.tx-tool summary {display:flex; align-items:center; gap:.65rem; min-height:44px; padding:.45rem .8rem; font-weight:600; cursor:pointer}
+.tx-tool summary::-webkit-details-marker {display:none}
+.tx-tool summary::after {content:'⌄'; margin-left:auto}
+.tx-tool[open] summary::after {transform:rotate(180deg)}
+.tool-body {padding:0 .8rem .8rem}
+.tool-body small,.receipt-status {color:var(--mute); overflow-wrap:anywhere}
+.receipt-status:empty {display:none}
+.receipt-actions {display:flex; gap:.45rem; align-items:center; flex-wrap:wrap; margin:.4rem 0}
+.receipt-actions button,.calc-keys button,.transaction-row .icon-btn {min-height:44px; min-width:44px}
+.calc-keys {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.35rem; margin:.45rem 0}
+.calc-keys button:last-child {grid-column:1/-1}
+.tool-body output {display:block; padding:.4rem; text-align:right; font-size:1.4rem; font-variant-numeric:tabular-nums}
+.receipt-view img,.receipt-view canvas,.camera-preview video {display:block; max-width:100%; height:auto; margin:.5rem auto}
+.receipt-view a {display:inline-block; padding:.6rem 0}

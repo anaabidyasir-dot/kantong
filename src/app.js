@@ -31,7 +31,7 @@ async function connectAccount(session){
  loadingCloudUser=user.id;
  const keepCached=activeCloudUser===user.id;
  window.KANTONG_CLOUD_READY=false;
- if(!keepCached){S=blank();route();}
+ if(!keepCached){if($('#dq').open)$('#dq').close();S=blank();route();}
  const authScreen=document.getElementById('auth-screen');
  if(authScreen){
   authScreen.replaceChildren(h('section',{class:'auth-card'},
@@ -62,6 +62,7 @@ async function connectAccount(session){
   });
   route();
  }catch(error){
+  if(window.KANTONG_CURRENT_USER?.id!==user.id)return;
   console.error('Kantong initial sync:',error);
   try{
    const cached=localStorage.getItem('kantong.v1.user.'+user.id);
@@ -125,7 +126,9 @@ window.addEventListener('kantong-cloud-error',event=>{
  toast('Sinkronisasi belum berhasil. Data lokal masih tersedia.','error');
 });
 $('#fab').append(ic(IC.plus),h('span',{},'Catat'));$('#fab').addEventListener('click',()=>openAdd());
-$('#dq').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
+const transactionDialog=$('#dq');
+transactionDialog.addEventListener('cancel',e=>{if(transactionDialog.querySelector('[aria-busy=true]'))e.preventDefault()});
+transactionDialog.addEventListener('click',e=>{if(e.target===transactionDialog&&!transactionDialog.querySelector('[aria-busy=true]'))transactionDialog.close()});
 addEventListener('hashchange',()=>{route();scrollTo(0,0)});
 route();
 
