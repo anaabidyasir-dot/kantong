@@ -1,4 +1,3 @@
-/* Public HTTPS email redirects; never use a localhost URL in cross-device mail. */
 'use strict';
 const KantongAuthRedirect=(()=>{
  function publicURL(raw){
