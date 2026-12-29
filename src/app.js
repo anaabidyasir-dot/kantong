@@ -74,7 +74,6 @@ async function connectAccount(session){
    S=incoming;
    try{localStorage.setItem('kantong.v1.user.'+user.id,JSON.stringify(S))}catch(e){console.warn('Local cache unavailable',e)}
    route();
-   toast('Data berhasil disinkronkan.','success');
   });
   route();
  }catch(error){
