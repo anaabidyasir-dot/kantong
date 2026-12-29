@@ -1,4 +1,3 @@
-/* Kantong Supabase client and per-user cloud data access. */
 (() => {
   'use strict';
   const config = window.KANTONG_SUPABASE_CONFIG || {};
