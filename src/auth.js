@@ -1,4 +1,3 @@
-/* Public entry screens and Google OAuth session lifecycle. */
 (() => {
   'use strict';
   const screen = document.getElementById('auth-screen');
@@ -126,7 +125,6 @@
     if (data.session && KantongAuthRedirect.callbackError) {
       setTimeout(() => window.dispatchEvent(new CustomEvent('kantong-auth-notice', {detail:'Tautan tidak dapat digunakan. Periksa status email pada Setting.'})), 0);
     }
-    // An email confirmation may have completed in a different tab or device.
     if (data.session) {
       const fresh = await auth().getUser();
       if (!fresh.error && fresh.data?.user?.id === data.session.user.id &&
