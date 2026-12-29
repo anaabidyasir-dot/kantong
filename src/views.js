@@ -249,10 +249,7 @@ V.anggaran=()=>V.rincian();
 V.tabungan=()=>V.rincian();
 
 
-function editDebt(x){
- const who=h('input',{required:'',maxlength:'50',value:x.who}),amt=moneyInput(x.amt),dir=sel([['owe','Aku yang berutang'],['lent','Dia yang berutang']]),note=h('input',{maxlength:'80',value:x.note});dir.value=x.dir;
- dialogForm('Edit utang',[fld('Nama',who),fld('Nominal (Rp)',amt),fld('Posisi',dir),fld('Catatan',note)],()=>{const item=S.debts.find(v=>v.id===x.id);if(!item||!who.value.trim()||!num(amt.value))return false;Object.assign(item,{who:str(who.value.trim(),50),amt:num(amt.value),dir:dir.value,note:str(note.value)});if(save())toast('Utang diperbarui.','success')});
-}
+
 function debtEditor(entry=null){
  const who=h('input',{required:'',maxlength:'50',value:entry?.who||'',placeholder:'Nama teman'});
  const amount=moneyInput(entry?.amt||'','50000');
