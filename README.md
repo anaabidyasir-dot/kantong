@@ -1,56 +1,34 @@
 # Kantong
 
-Aplikasi pencatat keuangan mahasiswa berbasis HTML, CSS, JavaScript, dan Supabase. Tidak memerlukan framework atau proses build.
+Kantong adalah pencatat keuangan pribadi yang membantu kamu memahami arus uang, merencanakan pengeluaran, dan membangun kebiasaan menabung.
 
-## Fitur
+## Apa yang bisa kamu lakukan?
 
-- Masuk: Google OAuth, dengan sesi yang dipertahankan di browser.
-- Beranda: saldo, jatah harian, grafik pengeluaran, dan notifikasi.
-- Transaksi: pencatatan, pencarian, pengubahan, dan penghapusan pemasukan/pengeluaran.
-- Anggaran: kategori bawaan dan kustom, batas bulanan, kartu yang dapat dihapus dan ditambahkan kembali.
-- Tabungan: target dan setoran yang mengurangi saldo tersedia.
-- Utang: pencatatan utang/piutang dan kalkulator patungan.
-- Setting: nama, email, tanggal kiriman, serta cadangan data.
+- **Pantau saldo** dan ringkasan pemasukan serta pengeluaran.
+- **Catat transaksi** pemasukan dan pengeluaran, lalu cari atau ubah catatan yang sudah dibuat.
+- **Kelola rincian keuangan** dalam satu tempat: batas anggaran per kategori dan target tabungan.
+- **Lihat riwayat setoran** supaya uang yang dipindahkan ke tabungan tetap tercatat.
+- **Kelola utang dan piutang** serta hitung pembagian tagihan.
+- **Simpan struk** sebagai lampiran transaksi.
+- **Gunakan akun Google** untuk menyimpan data secara online dan menyinkronkannya antarperangkat.
+- **Unduh dan pulihkan cadangan** data melalui menu profil.
 
-## Struktur proyek
+## Mulai menggunakan Kantong
 
-```text
-index.html                Halaman sambutan, masuk, dan aplikasi
-auth-confirm.html         Halaman konfirmasi perubahan email
-supabase-config.js        Konfigurasi publik Supabase
-supabase-schema.sql       Skema keuangan dan RLS untuk instalasi baru
-_headers                  Header keamanan Netlify
-assets/                   Logo dan ikon
-src/                      Model, tampilan, autentikasi, sinkronisasi, navigasi
-styles/                   CSS dasar, autentikasi, dan komponen
-tests/                    Pengujian regresi tanpa dependensi
-docs/                     Panduan pengguna, setup, dan arsip
-supabase-migrations/      Riwayat migrasi database lama
-```
+Buka aplikasi Kantong pada alamat web yang disediakan pemilik aplikasi, lalu masuk menggunakan akun Google. Gunakan akun Google yang sama setiap kali masuk agar catatan tersimpan pada akun yang tepat.
 
-## Menjalankan
+Pada ponsel, menu utama berada di bagian bawah layar. Tombol **Tambah** di tengah menyesuaikan tindakan dengan halaman yang sedang dibuka. Pengaturan akun dan cadangan dapat ditemukan melalui foto profil.
 
-1. Unduh atau clone repo, lalu buka folder di VS Code.
-2. Jalankan `index.html` melalui Live Server (bukan file://).
-3. Untuk instalasi baru, ikuti [setup Supabase](docs/setup-supabase.md). Jangan jalankan ulang SQL jika database lama sudah berfungsi hanya untuk menguji perubahan antarmuka.
+## Data dan privasi
 
-Konfigurasi hosting statis tetap: publish directory adalah root repo, tanpa build command. Gunakan akun dan data uji ketika mencoba branch review.
+Catatan keuangan disimpan pada layanan Supabase dan dikaitkan dengan akun yang sedang masuk. Kantong menggunakan kebijakan Row Level Security untuk membatasi akses data berdasarkan identitas akun. Salinan lokal pada browser membantu aplikasi tetap menampilkan data yang pernah dimuat, tetapi bukan pengganti cadangan.
 
-## Pengujian
+Kamu tetap bertanggung jawab menjaga keamanan akun Google dan perangkat. Jangan membagikan file cadangan karena isinya memuat catatan keuangan yang dapat dibaca. Kunci Supabase berjenis *publishable* yang digunakan aplikasi bukan kata sandi; keamanan data tetap bergantung pada konfigurasi RLS dan kebijakan database.
 
-Dengan Node.js 22 atau lebih baru:
+## Bantuan
 
-```sh
-node --test tests/regression.test.cjs
-```
+Gunakan halaman Issues pada repositori GitHub untuk melaporkan masalah aplikasi atau mengusulkan peningkatan. Jangan sertakan kata sandi, token, kunci rahasia, alamat email pribadi, atau isi catatan keuangan saat membuat laporan. Untuk laporan kerentanan keamanan, hindari memublikasikan detail eksploitasi atau data pengguna di issue publik.
 
-Tes tidak membutuhkan paket npm, kredensial, atau internet. Tes mencakup struktur file, sintaks, model keuangan, redirect email, dan render DOM tiruan. Login, pengiriman email, RLS aktual, sinkronisasi lintas perangkat dan tampilan browser tetap perlu diuji manual.
+---
 
-## Dokumentasi
-
-- [Panduan penggunaan](docs/panduan.md)
-- [Setup dan deployment](docs/setup-supabase.md)
-- [Catatan arsitektur](docs/architecture.md)
-- [Arsip MySpace](docs/legacy/README.md)
-
-Jangan memasukkan service-role key, kata sandi, atau file cadangan ke repository. Data keuangan bersifat privat. Supabase harus menerapkan RLS dan redirect URL yang tepat.
+Kantong · Pencatat keuangan pribadi
