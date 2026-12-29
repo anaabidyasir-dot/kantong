@@ -1,4 +1,3 @@
-/* DOM helpers, dialogs and page views. Loaded after finance.js. */
 'use strict';
 const $=s=>document.querySelector(s);
 function h(t,a,...c){const e=document.createElement(t);for(const k in a||{}){if(k.startsWith('on'))e.addEventListener(k.slice(2),a[k]);else e.setAttribute(k,a[k])}c.flat().forEach(x=>e.append(x==null?'':x));return e}
@@ -12,7 +11,6 @@ function toast(message,kind='info'){
  t.replaceChildren(h('div',{class:'toast-icon','aria-hidden':'true'},ic(kind==='success'?'M5 12l4 4L19 6':kind==='error'?'M12 8v5|M12 17h.01':'M12 11v6|M12 7h.01')),h('span',{class:'toast-message'},message),h('button',{type:'button',class:'toast-close','aria-label':'Tutup pemberitahuan',onclick:()=>{t.hidden=true;clearTimeout(toast.t)}},ic('M6 6l12 12|M18 6L6 18')));
  t.dataset.kind=kind;
  const inline=d?.open?d.querySelector('.dialog-feedback'):null;
- // Validation stays inside the modal; successful saves close the modal before the toast is painted.
  if(inline && kind==='error'){inline.textContent=message;inline.hidden=false;t.hidden=true}else{t.hidden=false;if(inline){inline.textContent=message;inline.hidden=false}}
  toast.t=setTimeout(()=>{t.hidden=true;if(inline)inline.hidden=true},kind==='error'?6500:4000);
 }
