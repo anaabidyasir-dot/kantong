@@ -1,4 +1,3 @@
-/* Financial data model, validation and local persistence. Shared by classic deferred scripts. */
 'use strict';
 const KEY='kantong.v1',EXP=['Makan','Transport','Kos & listrik','Kuliah','Hiburan','Lainnya'],INC=['Kiriman orang tua','Kerja sampingan','Beasiswa','Lainnya'];
 const COL=['#e4572e','#2a7de1','#0f8b6d','#d99a0b','#c2467a','#6b7a8f'],DAY=['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
@@ -17,7 +16,10 @@ function clean(d){
  b.tx=A(d.tx).map((t,i)=>{
   const type=t.type==='in'?'in':'out';
   const receipt = typeof t.receipt === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(t.receipt) ? {receipt:t.receipt} : {};
-  return{...receipt,id:str(t.id,40)||'tx-'+i,date:dt(t.date),type,cat:catName(t.cat)||'Lainnya',amt:num(t.amt),title:str(t.title,80).trim(),note:str(t.note,240)};
+  const rawCategory=catName(t.cat)||'Lainnya';
+  const savingsDeposit=t.savingsDeposit===true&&type==='out'&&sameCat(rawCategory,'Tabungan')&&typeof t.goalId==='string'&&!!t.goalId;
+  const goalId=savingsDeposit?str(t.goalId,40):'';
+  return{...receipt,...(savingsDeposit?{savingsDeposit:true,goalId}:{}),id:str(t.id,40)||'tx-'+i,date:dt(t.date),type,cat:savingsDeposit?'Tabungan':rawCategory,amt:num(t.amt),title:str(t.title,80).trim(),note:str(t.note,240)};
  }).filter(t=>t.date&&t.amt>0);
  if(d.bud&&typeof d.bud==='object'&&!Array.isArray(d.bud))for(const [c,v] of Object.entries(d.bud).slice(0,500)){const name=catName(c);if(name&&num(v)>0)b.bud[name]=num(v)}
  for(const type of ['out','in']){
@@ -32,7 +34,6 @@ function clean(d){
  }
  b.goals=A(d.goals).map((g,i)=>({id:str(g.id,40)||'goal-'+i,name:str(g.name,50).trim(),target:num(g.target),saved:num(g.saved),funded:Math.min(num(g.saved),num(g.funded))})).filter(g=>g.name&&g.target>0);
  b.debts=A(d.debts).map((x,i)=>({id:str(x.id,40)||'debt-'+i,who:str(x.who,50).trim(),amt:num(x.amt),dir:x.dir==='owe'?'owe':'lent',note:str(x.note),done:!!x.done})).filter(x=>x.who&&x.amt>0);
- // Preserve legacy tasks in backups, even though the task page has been retired.
  b.tasks=A(d.tasks).map((x,i)=>({id:str(x.id,40)||'task-'+i,t:str(x.t,100).trim(),due:dt(x.due),done:!!x.done})).filter(x=>x.t);
  b.next=dt(d.next);return b
 }
@@ -62,12 +63,11 @@ const pad=n=>String(n).padStart(2,'0');
 const dAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const today=()=>dAgo(0);
 const fmtD=s=>new Date(s+'T00:00:00').toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
-const sum=(a,ty)=>a.filter(t=>t.type===ty).reduce((s,t)=>s+t.amt,0);
+const sum=(a,ty)=>a.filter(t=>t.type===ty&&!t.savingsDeposit).reduce((s,t)=>s+t.amt,0);
 const balance=()=>sum(S.tx,'in')-sum(S.tx,'out')-S.goals.reduce((total,g)=>total+num(g.funded),0);
 const categoryList=type=>uniqueCats([...S.categories[type],...(type==='out'?Object.keys(S.bud):[]),...S.tx.filter(t=>t.type===type).map(t=>t.cat)]);
 const expenseCats=()=>categoryList('out');
-// Reports retain historical categories; new transactions only offer active categories.
-const budgetCards=()=>expenseCats().filter(c=>!S.hiddenBudgets.includes(c));
+const budgetCards=()=>expenseCats().filter(c=>!sameCat(c,'Tabungan')&&!S.hiddenBudgets.includes(c));
 const transactionCategories=(type,existing=null)=>uniqueCats([
  ...(type==='out'?budgetCards():categoryList('in')),
  ...(existing?.type===type?[existing.cat]:[])
@@ -80,8 +80,10 @@ function removeBudget(c){
  return true;
 }
 function addCategory(type,name){
- const c=catName(name),found=categoryList(type).find(x=>sameCat(x,c));
+ const c=catName(name);
  if(!c)return {error:'Isi nama kategori.'};
+ if(type==='out'&&sameCat(c,'Tabungan'))return {error:'Tabungan adalah kategori khusus untuk riwayat setoran.'};
+ const found=categoryList(type).find(x=>sameCat(x,c));
  if(found){
   if(type==='out'&&S.hiddenBudgets.includes(found)){
    S.hiddenBudgets=S.hiddenBudgets.filter(c=>c!==found);
@@ -94,6 +96,7 @@ function addCategory(type,name){
 }
 function setBudget(old,name,value){
  const c=catName(name),v=num(value);if(!c||!v)return 'Isi kategori dan batas anggaran.';
+ if(sameCat(c,'Tabungan'))return 'Nama Tabungan digunakan khusus untuk riwayat setoran.';
  const match=categoryList('out').find(x=>sameCat(x,c)&&x!==old);
  if(match&&(old||Object.hasOwn(S.bud,match)))return 'Kategori ini sudah digunakan.';
  const key=match||c;

@@ -1,14 +1,28 @@
-/* App navigation, account lifecycle and synchronization. Loaded after views.js. */
 'use strict';
-const NAV=[['beranda','Beranda'],['transaksi','Transaksi'],['anggaran','Anggaran'],['tabungan','Tabungan'],['utang','Utang'],['setting','Setting']];
+const NAV=[['beranda','Beranda'],['transaksi','Transaksi'],['rincian','Rincian'],['utang','Utang']];
+let noticeSnapshot=null;
+function announceNotices(){
+ const current=notices(),signature=current.join('\u001f');
+ if(noticeSnapshot===null){noticeSnapshot=signature;return}
+ if(signature===noticeSnapshot)return;
+ const previous=new Set(noticeSnapshot?noticeSnapshot.split('\u001f'):[]);
+ const fresh=current.filter(message=>!previous.has(message));
+ noticeSnapshot=signature;
+ if(fresh.length)toast(fresh[fresh.length-1],'info');
+}
 function route(){
- const hash=location.hash.slice(1),requested=['data','profil'].includes(hash)?'setting':/^(ask[-_ ]?space)$/i.test(hash)?'beranda':hash;
+ const hash=location.hash.slice(1);
+ const aliases={data:'setting',profil:'setting',anggaran:'rincian',tabungan:'rincian'};
+ const requested=aliases[hash]||(/^(ask[-_ ]?space)$/i.test(hash)?'beranda':hash);
  const k=Object.prototype.hasOwnProperty.call(V,requested)?requested:'beranda';
- $('#nav').replaceChildren(...NAV.map(([id,l])=>h('a',{href:'#'+id,'aria-current':id===k?'page':'false'},ic(id==='setting'?ICON.settings:IC[id]),l)));
+ const links=NAV.map(([id,label])=>h('a',{href:'#'+id,'aria-current':id===k?'page':'false'},ic(IC[id]||IC.rincian),label));
+ const add=h('button',{type:'button',class:'nav-add','aria-label':'Tambah data',title:'Tambah data',onclick:()=>openQuickAdd()},ic(IC.plus),h('span',{},'Tambah'));
+ $('#nav').replaceChildren(links[0],links[1],add,links[2],links[3]);
  const page=V[k]();
  page.className=(page.className||'')+' page-enter';
  $('#main').replaceChildren(page);
- $('#fab').hidden=!['beranda','transaksi'].includes(k);renderAccount();
+ renderAccount();
+ if(typeof announceNotices==='function')announceNotices();
 }
 let cloudChannel=null,activeCloudUser=null,loadingCloudUser=null;
 async function connectAccount(session){
@@ -22,6 +36,7 @@ async function connectAccount(session){
    cloudChannel=null;
   }
   S=blank();
+  noticeSnapshot=notices().join('\u001f');
   if($('#dq').open)$('#dq').close();
   route();
   return;
@@ -44,6 +59,7 @@ async function connectAccount(session){
   const initial=await window.KantongCloud.loadFinance(S);
   if(!window.KANTONG_CURRENT_USER||window.KANTONG_CURRENT_USER.id!==user.id)return;
   S=clean(initial);
+  noticeSnapshot=notices().join('\u001f');
   activeCloudUser=user.id;
   window.KANTONG_CLOUD_READY=true;
   const authScreen=document.getElementById('auth-screen');
@@ -58,7 +74,6 @@ async function connectAccount(session){
    S=incoming;
    try{localStorage.setItem('kantong.v1.user.'+user.id,JSON.stringify(S))}catch(e){console.warn('Local cache unavailable',e)}
    route();
-   toast('Data berhasil disinkronkan.','success');
   });
   route();
  }catch(error){
@@ -68,6 +83,7 @@ async function connectAccount(session){
    const cached=localStorage.getItem('kantong.v1.user.'+user.id);
    if(cached){
     S=clean(JSON.parse(cached));
+    noticeSnapshot=notices().join('\u001f');
     activeCloudUser=user.id;
     const authScreen=document.getElementById('auth-screen');
     if(authScreen)authScreen.hidden=true;
@@ -90,7 +106,6 @@ async function connectAccount(session){
  }
 }
 window.addEventListener('kantong-auth-change',event=>connectAccount(event.detail&&event.detail.session));
-// Refresh authoritative account data after returning from an email confirmation.
 let refreshingAccount=false;
 async function refreshAccountOnReturn(){
  const current=window.KANTONG_CURRENT_USER;
@@ -125,7 +140,7 @@ window.addEventListener('kantong-cloud-error',event=>{
  const message=event.detail&&event.detail.message;
  toast('Sinkronisasi belum berhasil. Data lokal masih tersedia.','error');
 });
-$('#fab').append(ic(IC.plus),h('span',{},'Catat'));$('#fab').addEventListener('click',()=>openAdd());
+$('#desktop-add')?.addEventListener('click',()=>openQuickAdd());
 const transactionDialog=$('#dq');
 transactionDialog.addEventListener('cancel',e=>{if(transactionDialog.querySelector('[aria-busy=true]'))e.preventDefault()});
 transactionDialog.addEventListener('click',e=>{if(e.target===transactionDialog&&!transactionDialog.querySelector('[aria-busy=true]'))transactionDialog.close()});
