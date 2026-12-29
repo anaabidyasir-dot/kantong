@@ -17,7 +17,9 @@ function clean(d){
  b.tx=A(d.tx).map((t,i)=>{
   const type=t.type==='in'?'in':'out';
   const receipt = typeof t.receipt === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(t.receipt) ? {receipt:t.receipt} : {};
-  return{...receipt,id:str(t.id,40)||'tx-'+i,date:dt(t.date),type,cat:catName(t.cat)||'Lainnya',amt:num(t.amt),title:str(t.title,80).trim(),note:str(t.note,240)};
+  const savingsDeposit=t.savingsDeposit===true;
+  const goalId=typeof t.goalId==='string'?str(t.goalId,40):'';
+  return{...receipt,...(savingsDeposit?{savingsDeposit:true,goalId}:{}),id:str(t.id,40)||'tx-'+i,date:dt(t.date),type,cat:catName(t.cat)||'Lainnya',amt:num(t.amt),title:str(t.title,80).trim(),note:str(t.note,240)};
  }).filter(t=>t.date&&t.amt>0);
  if(d.bud&&typeof d.bud==='object'&&!Array.isArray(d.bud))for(const [c,v] of Object.entries(d.bud).slice(0,500)){const name=catName(c);if(name&&num(v)>0)b.bud[name]=num(v)}
  for(const type of ['out','in']){
@@ -62,12 +64,12 @@ const pad=n=>String(n).padStart(2,'0');
 const dAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const today=()=>dAgo(0);
 const fmtD=s=>new Date(s+'T00:00:00').toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
-const sum=(a,ty)=>a.filter(t=>t.type===ty).reduce((s,t)=>s+t.amt,0);
+const sum=(a,ty)=>a.filter(t=>t.type===ty&&!t.savingsDeposit).reduce((s,t)=>s+t.amt,0);
 const balance=()=>sum(S.tx,'in')-sum(S.tx,'out')-S.goals.reduce((total,g)=>total+num(g.funded),0);
 const categoryList=type=>uniqueCats([...S.categories[type],...(type==='out'?Object.keys(S.bud):[]),...S.tx.filter(t=>t.type===type).map(t=>t.cat)]);
 const expenseCats=()=>categoryList('out');
 // Reports retain historical categories; new transactions only offer active categories.
-const budgetCards=()=>expenseCats().filter(c=>!S.hiddenBudgets.includes(c));
+const budgetCards=()=>expenseCats().filter(c=>c!=='Tabungan'&&!S.hiddenBudgets.includes(c));
 const transactionCategories=(type,existing=null)=>uniqueCats([
  ...(type==='out'?budgetCards():categoryList('in')),
  ...(existing?.type===type?[existing.cat]:[])
