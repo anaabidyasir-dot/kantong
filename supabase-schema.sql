@@ -1,6 +1,3 @@
--- Kantong cloud schema
--- Run this whole file in Supabase Dashboard > SQL Editor > New query.
--- This schema gives each signed-in user access only to their own records.
 
 create table if not exists public.user_data (
   user_id uuid primary key references auth.users(id) on delete cascade,
@@ -32,9 +29,6 @@ drop policy if exists "Users delete their own Kantong data" on public.user_data;
 create policy "Users delete their own Kantong data"
   on public.user_data for delete to authenticated
   using (auth.uid() = user_id);
-
-
--- Enable Realtime for cross-device financial updates, without duplicating publication entries.
 do $$
 begin
   if not exists (
