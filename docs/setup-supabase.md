@@ -38,7 +38,7 @@ Gunakan publish directory root (.), tanpa build command, production branch main.
 
 ## Pemeriksaan sebelum merge
 
-- Jalankan node --test tests/regression.test.cjs.
+- Jalankan node --test tests/*.test.cjs.
 - Uji Google, akun lama, logout, reload, dan tautan konfirmasi email yang kedaluwarsa.
 - Uji pengubahan nama dan email, termasuk membuka tautan di perangkat lain.
 - Uji pemisahan data dua akun, transaksi, anggaran, tabungan, utang, cadangan dan sinkronisasi.
