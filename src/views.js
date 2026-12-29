@@ -162,7 +162,7 @@ V.beranda=()=>{
  const ts=sum(S.tx.filter(t=>t.date===T),'out'),per=days>0?Math.floor((bal+ts)/days):0,left=per-ts;
  const hero=h('section',{class:'hero hero-refined'},h('div',{class:'hero-top'},h('p',{class:'k'},days>0?'Sisa jatah hari ini':'Saldo tersedia'),h('span',{class:'hero-period'},days>0?days+' hari menuju kiriman':T.slice(0,7).replace('-',' / '))),
   h('p',{class:'big'+(days>0&&left<0?' neg':'')},rp(days>0?left:bal)),
-  days>0?[h('div',{class:'hero-progress-label'},h('span',{},'Terpakai hari ini'),h('span',{},per>0?Math.round(ts/per*100)+'%':ts>0?'Melebihi jatah':'0%')),bar(ts,Math.max(per,1)),h('p',{class:'sm',style:'margin-top:.5rem'},rp(ts)+' dari jatah '+rp(Math.max(per,0))) ]:h('p',{class:'sm'},'Atur tanggal kiriman di menu Setting untuk melihat jatah harian.'),
+  days>0?[h('div',{class:'hero-progress-label'},h('span',{},'Terpakai hari ini'),h('span',{},per>0?Math.round(ts/per*100)+'%':ts>0?'Melebihi jatah':'0%')),bar(ts,Math.max(per,1)),h('p',{class:'sm',style:'margin-top:.5rem'},rp(ts)+' dari jatah '+rp(Math.max(per,0))) ]:h('p',{class:'sm'},'Atur tanggal kiriman berikutnya melalui Pengaturan untuk melihat jatah harian.'),
   h('div',{class:'stats'},[['Saldo',bal],['Masuk bulan ini',inc],['Keluar bulan ini',exp]].map(([k,v])=>h('div',{},h('span',{},k),h('b',{},rp(v))))));
  const cats=expenseCats().map(c=>[c,sum(mt.filter(t=>t.cat===c),'out')]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
  const dn=sv('svg',{viewBox:'0 0 42 42',class:'donut',role:'img','aria-label':'Diagram pengeluaran per kategori'});
@@ -329,7 +329,7 @@ V.setting=()=>{
  const syncText=window.KANTONG_CLOUD_READY
   ? 'Data akun tersimpan di cloud dan disinkronkan ke perangkat lain saat terhubung internet.'
   : 'Sinkronisasi cloud belum siap. Perubahan tersimpan pada perangkat ini dan akan dicoba dikirim saat koneksi kembali. Unduh cadangan secara berkala.';
- return h('div',{},head('Setting','Kelola akun dan data Kantong.'),accountSettings(),
+ return h('div',{},head('Pengaturan','Kelola akun dan data Kantong.'),accountSettings(),
   h('section',{class:'pn'},h('h2',{},'Tanggal kiriman berikutnya'),h('p',{class:'mute sm'},'Dipakai untuk menghitung jatah harian di Beranda.'),fld('Tanggal',nx)),
   h('section',{class:'pn',style:'margin-top:1rem'},h('h2',{},'Sinkronisasi dan cadangan'),h('p',{class:'mute sm'},syncText+' Cadangan JSON berisi catatan transaksi. Unduh file struk secara terpisah dari riwayat.'),
    h('div',{class:'inl'},h('button',{class:'btn',onclick:()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'})),a=h('a',{href:url,download:'kantong-cadangan-'+today()+'.json'});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}},'Unduh cadangan')),
