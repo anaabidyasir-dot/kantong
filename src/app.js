@@ -1,4 +1,3 @@
-/* App navigation, account lifecycle and synchronization. Loaded after views.js. */
 'use strict';
 const NAV=[['beranda','Beranda'],['transaksi','Transaksi'],['rincian','Rincian'],['utang','Utang']];
 let noticeSnapshot=null;
@@ -108,7 +107,6 @@ async function connectAccount(session){
  }
 }
 window.addEventListener('kantong-auth-change',event=>connectAccount(event.detail&&event.detail.session));
-// Refresh authoritative account data after returning from an email confirmation.
 let refreshingAccount=false;
 async function refreshAccountOnReturn(){
  const current=window.KANTONG_CURRENT_USER;
