@@ -3,8 +3,8 @@
   padding: clamp(1rem, 4vw, 3rem); background: #f7f9f8; color: var(--ink, #102720);
 }
 #auth-screen[hidden] { display: none; }
-body.auth-booting .app, body.auth-booting #fab, body.auth-booting #dq,
-body.auth-signed-out .app, body.auth-signed-out #fab, body.auth-signed-out #dq { display: none !important; }
+body.auth-booting .app, body.auth-booting #dq,
+body.auth-signed-out .app, body.auth-signed-out #dq { display: none !important; }
 .auth-card {
   width: min(100%, 440px); padding: clamp(1.5rem, 5vw, 2.5rem);
   background: #fff; border: 1px solid #d3e0da; border-radius: 16px;
