@@ -1,6 +1,16 @@
 /* App navigation, account lifecycle and synchronization. Loaded after views.js. */
 'use strict';
 const NAV=[['beranda','Beranda'],['transaksi','Transaksi'],['rincian','Rincian'],['utang','Utang']];
+let noticeSnapshot=null;
+function announceNotices(){
+ const current=notices(),signature=current.join('\u001f');
+ if(noticeSnapshot===null){noticeSnapshot=signature;return}
+ if(signature===noticeSnapshot)return;
+ const previous=new Set(noticeSnapshot?noticeSnapshot.split('\u001f'):[]);
+ const fresh=current.filter(message=>!previous.has(message));
+ noticeSnapshot=signature;
+ if(fresh.length)toast(fresh[fresh.length-1],'info');
+}
 function route(){
  const hash=location.hash.slice(1);
  const aliases={data:'setting',profil:'setting',anggaran:'rincian',tabungan:'rincian'};
@@ -27,6 +37,7 @@ async function connectAccount(session){
    cloudChannel=null;
   }
   S=blank();
+  noticeSnapshot=notices().join('\u001f');
   if($('#dq').open)$('#dq').close();
   route();
   return;
@@ -49,6 +60,7 @@ async function connectAccount(session){
   const initial=await window.KantongCloud.loadFinance(S);
   if(!window.KANTONG_CURRENT_USER||window.KANTONG_CURRENT_USER.id!==user.id)return;
   S=clean(initial);
+  noticeSnapshot=notices().join('\u001f');
   activeCloudUser=user.id;
   window.KANTONG_CLOUD_READY=true;
   const authScreen=document.getElementById('auth-screen');
@@ -73,6 +85,7 @@ async function connectAccount(session){
    const cached=localStorage.getItem('kantong.v1.user.'+user.id);
    if(cached){
     S=clean(JSON.parse(cached));
+    noticeSnapshot=notices().join('\u001f');
     activeCloudUser=user.id;
     const authScreen=document.getElementById('auth-screen');
     if(authScreen)authScreen.hidden=true;
