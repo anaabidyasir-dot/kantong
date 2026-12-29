@@ -97,3 +97,53 @@ dialog#dq[open]::backdrop{animation:kantong-backdrop .18s ease-out both}
 .tool-body output {display:block; padding:.4rem; text-align:right; font-size:1.4rem; font-variant-numeric:tabular-nums}
 .receipt-view img,.receipt-view canvas,.camera-preview video {display:block; max-width:100%; height:auto; margin:.5rem auto}
 .receipt-view a {display:inline-block; padding:.6rem 0}
+
+
+/* Responsive navigation, quick actions and notification placement */
+.desktop-add{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:8px 16px;border:1px solid var(--pri);border-radius:10px;background:var(--pri);color:#fff;font:inherit;font-weight:650;cursor:pointer;transition:transform .16s ease,filter .16s ease}
+.desktop-add:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.desktop-add span{font-size:1.2rem;line-height:1}
+.nav-add{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:.7rem;width:100%;min-height:44px;padding:.65rem .8rem;border:1px solid transparent;border-radius:12px;background:transparent;color:inherit;font:inherit;opacity:.92;cursor:pointer}
+.nav-add:hover{background:#ffffff14;opacity:1}
+.nav-add svg{width:20px;height:20px;flex:none}
+#nav a,#nav .nav-add{transition:background-color .18s ease,opacity .18s ease,transform .18s ease}
+#nav a[aria-current=page]{position:relative}
+#nav a[aria-current=page]::before{content:"";position:absolute;left:0;top:22%;bottom:22%;width:3px;border-radius:8px;background:var(--acc);animation:nav-indicator .2s ease-out both}
+@keyframes nav-indicator{from{transform:scaleY(.45);opacity:0}to{transform:scaleY(1);opacity:1}}
+#quick-dialog{position:fixed;inset:0;margin:auto;width:min(430px,calc(100vw - 32px));max-height:calc(100dvh - 40px);padding:22px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);box-shadow:0 18px 60px #10241a30;overflow:auto}
+#quick-dialog::backdrop{background:#04120d80;backdrop-filter:blur(3px)}
+.quick-add-panel{display:grid;gap:10px}
+.quick-add-panel h2{margin:0;font-size:1.25rem}
+.quick-add-eyebrow{font-size:.72rem;font-weight:800;letter-spacing:.12em;color:var(--pri)}
+.quick-add-options{display:grid;gap:8px;margin-top:6px}
+.quick-add-option{display:grid;grid-template-columns:44px minmax(0,1fr) 20px;gap:12px;align-items:center;width:100%;min-height:70px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);text-align:left;cursor:pointer;transition:background-color .16s ease,border-color .16s ease,transform .16s ease}
+.quick-add-option:hover{background:var(--bg);border-color:var(--pri);transform:translateY(-1px)}
+.quick-add-option>span:nth-child(2){display:grid;gap:2px;min-width:0}
+.quick-add-option small{color:var(--mute);font-size:.8rem;line-height:1.4}
+.quick-add-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:11px;background:color-mix(in srgb,var(--pri) 10%,var(--card));color:var(--pri)}
+.quick-add-cancel{width:100%;margin-top:5px}
+.section-heading{margin:1.35rem 0 .75rem}
+.section-heading h2{margin:0 0 .2rem}
+.rincian-section+.rincian-section{margin-top:1.6rem;padding-top:.2rem}
+.savings-transfer{color:var(--pri);font-size:.86rem;white-space:nowrap}
+.savings-row .dot{font-size:1.1rem}
+.page-enter{animation:page-arrive .2s cubic-bezier(.2,.7,.2,1) both}
+@keyframes page-arrive{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+#toast{inset:max(12px,env(safe-area-inset-top)) auto auto 50%;transform:translateX(-50%);width:min(420px,calc(100vw - 32px));box-shadow:0 12px 34px #10272026;animation:top-toast .2s ease-out both}
+@keyframes top-toast{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
+#toast[hidden]{display:none!important}
+@media(max-width:760px){
+ .desktop-add{display:none}
+ .topbar{justify-content:space-between}
+ .mobile-brand{min-width:0}
+ #nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible;overscroll-behavior:initial}
+ #nav a,#nav .nav-add{min-width:0;width:100%;min-height:58px;padding:.35rem .08rem;gap:3px;justify-content:center;text-align:center;font-size:.67rem;line-height:1.15;white-space:nowrap;overflow:hidden}
+ #nav a{flex:1 1 0}
+ #nav .nav-add{flex:1 1 0;color:var(--acc);font-weight:750;background:#ffffff0d;border-color:#ffffff22}
+ #nav .nav-add svg{width:22px;height:22px}
+ #nav a[aria-current=page]::before{left:50%;right:auto;top:auto;bottom:3px;width:22px;height:3px;transform:translateX(-50%);animation:none}
+ #quick-dialog{inset:auto 0 0;margin:0;width:100%;max-width:none;max-height:min(78dvh,620px);border-radius:22px 22px 0 0;padding:22px 18px calc(18px + env(safe-area-inset-bottom))}
+ #toast{inset:max(10px,env(safe-area-inset-top)) auto auto 50%;width:calc(100vw - 24px);max-width:460px}
+ .section-heading{margin-top:1.1rem}
+}
+@media(prefers-reduced-motion:reduce){#nav a,#nav .nav-add,.desktop-add,.quick-add-option{transition:none} .page-enter{animation:none} #toast{animation:none}}
