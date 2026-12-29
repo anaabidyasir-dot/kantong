@@ -67,7 +67,7 @@ const sum=(a,ty)=>a.filter(t=>t.type===ty&&!t.savingsDeposit).reduce((s,t)=>s+t.
 const balance=()=>sum(S.tx,'in')-sum(S.tx,'out')-S.goals.reduce((total,g)=>total+num(g.funded),0);
 const categoryList=type=>uniqueCats([...S.categories[type],...(type==='out'?Object.keys(S.bud):[]),...S.tx.filter(t=>t.type===type).map(t=>t.cat)]);
 const expenseCats=()=>categoryList('out');
-const budgetCards=()=>expenseCats().filter(c=>c!=='Tabungan'&&!S.hiddenBudgets.includes(c));
+const budgetCards=()=>expenseCats().filter(c=>c!=='Tabungan'&&!S.hiddenBudgets.includes(c)&&!sameCat(c,'Tabungan'));
 const transactionCategories=(type,existing=null)=>uniqueCats([
  ...(type==='out'?budgetCards():categoryList('in')),
  ...(existing?.type===type?[existing.cat]:[])
