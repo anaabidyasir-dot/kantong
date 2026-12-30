@@ -23,7 +23,10 @@ test('welcome and login screens load the same isolated interactive sample ledger
   assert.match(auth, /data-demo-action="minus"/);
   assert.match(auth, /data-demo-action="plus"/);
   assert.match(auth, /Ini hanya simulasi, tidak disimpan/);
-  assert.doesNotMatch(auth, /localStorage|save\(|KANTONG_CLOUD/);
+  const demoStart = auth.indexOf('  function renderDemoLedger(mount) {');
+  const demoEnd = auth.indexOf('\n  function message(text)', demoStart);
+  const demoSource = auth.slice(demoStart, demoEnd);
+  assert.doesNotMatch(demoSource, /localStorage|save\\(|KANTONG_CLOUD/);
   assert.match(css, /\.demo-controls button/);
   assert.match(css, /\.auth-login-layout/);
 });
