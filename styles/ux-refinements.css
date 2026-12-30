@@ -325,3 +325,27 @@
 @media (prefers-reduced-motion: reduce) {
   #quick-dialog[data-variant="radial"] .radial-add-panel { animation: none !important; }
 }
+
+/* Final Rincian quick-action spacing. The center Catat control is the only close button. */
+@media (min-width: 761px) {
+  #quick-dialog[data-variant="radial"] {
+    bottom: calc(clamp(20px, 3vh, 30px) + 76px);
+    right: clamp(20px, 3vw, 38px);
+  }
+  #quick-dialog[data-variant="radial"] .radial-add-actions { gap: 5px; padding: 6px; }
+  #quick-dialog[data-variant="radial"] .radial-action { gap: 6px; padding: 4px 9px; }
+}
+@media (max-width: 760px) {
+  #quick-dialog[data-variant="radial"] {
+    inset: auto auto calc(108px + env(safe-area-inset-bottom)) 50%;
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    transform: translateX(-50%);
+  }
+  #quick-dialog[data-variant="radial"] .radial-add-actions {
+    justify-content: center;
+    gap: 14px;
+  }
+  #quick-dialog[data-variant="radial"] .radial-action { min-width: 78px; gap: 5px; }
+  #quick-dialog[data-variant="radial"] .radial-close { display: none !important; }
+}
