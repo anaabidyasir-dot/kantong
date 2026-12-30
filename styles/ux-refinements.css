@@ -307,3 +307,21 @@
     transition: none !important;
   }
 }
+
+/* The compact Rincian quick menu floats without dimming the rest of the app. */
+#quick-dialog[data-variant="radial"]::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+#quick-dialog[data-variant="radial"] .radial-add-panel {
+  animation: catat-enter .2s ease-out both;
+}
+@media (min-width: 761px) {
+  #quick-dialog[data-variant="radial"] {
+    bottom: calc(clamp(20px, 3vh, 30px) + 72px);
+    right: clamp(20px, 3vw, 38px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #quick-dialog[data-variant="radial"] .radial-add-panel { animation: none !important; }
+}
