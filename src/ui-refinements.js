@@ -60,20 +60,12 @@ function openRincianActionMenu() {
     h('span', { class: 'radial-action-label' }, choice.label)
   ));
 
-  const closeButton = h('button', {
-    type: 'button',
-    class: 'radial-close',
-    'aria-label': 'Tutup menu tambah',
-    title: 'Tutup',
-    onclick: () => dialog.close()
-  }, ic('M6 6l12 12|M18 6L6 18'));
-
   const heading = h('span', { id: 'radial-add-heading', class: 'sr-only' }, 'Tambah ke Rincian');
   const actions = h('div', {
     class: 'radial-add-actions',
     role: 'group',
     'aria-label': 'Pilihan tambah Rincian'
-  }, actionButtons[0], closeButton, actionButtons[1]);
+  }, actionButtons[0], actionButtons[1]);
 
   dialog.dataset.variant = 'radial';
   dialog.setAttribute('aria-labelledby', 'radial-add-heading');
