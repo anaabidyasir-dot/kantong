@@ -4,7 +4,7 @@
   const auth = () => window.KantongCloud.client.auth;
   let busy = false;
   let signedOutPage = 'welcome';
-  const brand = '<div class="auth-brand"><img src="assets/logo.webp" width="40" height="40" alt=""><span>Kantong</span></div>';
+  const brand = '<div class="auth-brand"><img src="assets/logo.webp" width="48" height="48" alt=""><span>Kantong</span></div>';
 
   function renderDemoLedger(mount) {
     if (!mount) return;
@@ -72,14 +72,22 @@
             </span>
           </div>
         </div>
-        <p class="demo-feedback" data-demo-feedback aria-live="polite">Coba tombol + atau −. Ini hanya simulasi, tidak disimpan.</p>
+        <p class="demo-feedback sr-only" data-demo-feedback aria-live="polite"></p>
       </div>`;
 
     const update = message => {
       const total = totalExpenses();
-      mount.querySelector('[data-demo-balance]').textContent = rupiah(state.income - total);
-      mount.querySelector('[data-demo-income]').textContent = rupiah(state.income);
-      mount.querySelector('[data-demo-expenses]').textContent = rupiah(total);
+      const balanceElement = mount.querySelector('[data-demo-balance]');
+      const incomeElement = mount.querySelector('[data-demo-income]');
+      const expensesElement = mount.querySelector('[data-demo-expenses]');
+      balanceElement.textContent = rupiah(state.income - total);
+      incomeElement.textContent = rupiah(state.income);
+      expensesElement.textContent = rupiah(total);
+      [balanceElement, incomeElement, expensesElement].forEach(element => {
+        element.classList.remove('demo-value-updated');
+        void element.offsetWidth;
+        element.classList.add('demo-value-updated');
+      });
 
       state.expenses.forEach(item => {
         mount.querySelector('[data-demo-amount="' + item.id + '"]').textContent = rupiah(item.amount);
@@ -139,58 +147,52 @@
 
   function renderWelcome(focus = false) {
     signedOutPage = 'welcome';
-    screen.innerHTML = `<section class="welcome-layout entry-motion" aria-labelledby="welcome-title">
-      <div class="welcome-copy">
-        ${brand}
-        <div class="welcome-main">
-          <p class="auth-eyebrow">PENCATAT KEUANGAN MAHASISWA</p>
-          <h1 id="welcome-title" tabindex="-1">Pahami pengeluaranmu.<br>Rencanakan langkah berikutnya.</h1>
-          <p>Catat uang masuk dan keluar, pantau anggaran, lalu sisihkan uang untuk tujuanmu.</p>
-          <button type="button" class="welcome-cta">Masuk ke Kantong <span aria-hidden="true">→</span></button>
+    screen.innerHTML = `<div class="auth-page-shell entry-motion">
+      <section class="welcome-layout" aria-labelledby="welcome-title">
+        <div class="welcome-copy">
+          ${brand}
+          <div class="welcome-main">
+            <h1 id="welcome-title" tabindex="-1">Pahami pengeluaranmu.<br>Rencanakan langkah berikutnya.</h1>
+            <p>Catat uang masuk dan keluar, pantau anggaran, lalu sisihkan uang untuk tujuanmu.</p>
+            <button type="button" class="welcome-cta">Masuk ke Kantong <span aria-hidden="true">→</span></button>
+          </div>
         </div>
-        <small class="welcome-footer">Kantong · Pencatat keuangan pribadi</small>
-      </div>
-      <div class="welcome-visual">
-        <div class="welcome-demo-heading">
-          <span>CONTOH INTERAKTIF</span>
-          <p>Coba ubah angka. Saldo akan dihitung ulang secara langsung.</p>
+        <div class="welcome-visual">
+          <div class="demo-ledger-mount"></div>
         </div>
-        <div class="demo-ledger-mount"></div>
-      </div>
-    </section>`;
+      </section>
+      <small class="auth-page-footer">© 2026 Kantong</small>
+    </div>`;
     screen.querySelector('.welcome-cta').addEventListener('click', () => renderLogin(true));
     renderDemoLedger(screen.querySelector('.demo-ledger-mount'));
     if (focus) focusHeading();
   }
 
-  
   function renderLogin(focus = false) {
     signedOutPage = 'login';
-    screen.innerHTML = `<section class="auth-login-layout entry-motion" aria-labelledby="login-title">
-      <div class="auth-login-form">
-        <div class="auth-entry-top">
-          ${brand}
-          <button type="button" class="auth-back"><span aria-hidden="true">←</span> Beranda</button>
+    screen.innerHTML = `<div class="auth-page-shell entry-motion">
+      <section class="auth-login-layout" aria-labelledby="login-title">
+        <div class="auth-login-form">
+          <div class="auth-entry-top">
+            ${brand}
+            <button type="button" class="auth-back">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M19 12H5m7-7-7 7 7 7"></path>
+              </svg>
+              <span>Kembali</span>
+            </button>
+          </div>
+          <div class="auth-login-body">
+            <h1 id="login-title" tabindex="-1">Masuk ke Kantong</h1>
+            <p>Gunakan akun Google untuk membuka dan menyinkronkan catatan keuanganmu.</p>
+            <button type="button" class="auth-google"><img src="assets/google.svg" width="20" height="20" alt=""><span>Lanjutkan dengan Google</span></button>
+            <p id="auth-message" class="auth-message error" role="status" hidden></p>
+            <p class="auth-note">Akun baru dibuat saat pertama kali masuk. Gunakan akun Google yang sama di semua perangkat.</p>
+          </div>
         </div>
-        <div class="auth-login-body">
-          <p class="auth-eyebrow">AKUN KANTONG</p>
-          <h1 id="login-title" tabindex="-1">Masuk ke Kantong</h1>
-          <p>Gunakan akun Google untuk membuka dan menyinkronkan catatan keuanganmu.</p>
-          <button type="button" class="auth-google"><img src="assets/google.svg" width="20" height="20" alt=""><span>Lanjutkan dengan Google</span></button>
-          <p id="auth-message" class="auth-message error" role="status" hidden></p>
-          <p class="auth-note">Akun baru dibuat saat pertama kali masuk. Gunakan akun Google yang sama di semua perangkat.</p>
-        </div>
-        <small class="auth-footer">Kantong · Catatan keuanganmu tetap milikmu.</small>
-      </div>
-      <div class="auth-demo-panel">
-        <div class="auth-demo-copy">
-          <span>DATA CONTOH</span>
-          <h2>Coba dulu, tanpa mengubah data akun.</h2>
-          <p>Tekan tombol + dan − pada simulasi. Angka ini tidak disimpan.</p>
-        </div>
-        <div class="demo-ledger-mount"></div>
-      </div>
-    </section>`;
+      </section>
+      <small class="auth-page-footer">© 2026 Kantong</small>
+    </div>`;
     const google = screen.querySelector('.auth-google');
     const back = screen.querySelector('.auth-back');
     back.addEventListener('click', () => { if (!busy) renderWelcome(true); });
@@ -213,11 +215,10 @@
         message(error?.code === 'provider_disabled' ? 'Login Google belum diaktifkan.' : 'Belum bisa membuka Google. Periksa koneksi dan coba lagi.');
       }
     });
-    renderDemoLedger(screen.querySelector('.demo-ledger-mount'));
     if (focus) focusHeading();
   }
 
-    function renderLoading() {
+  function renderLoading() {
     screen.innerHTML = '<section class="auth-card loading-card"><img class="loading-logo" src="assets/logo.webp" alt=""><h1>Menyiapkan Kantong</h1><p>Memuat catatan akunmu.</p><div class="loading-track" role="progressbar" aria-label="Memuat akun"><i></i></div></section>';
   }
 
