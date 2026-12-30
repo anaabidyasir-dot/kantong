@@ -1,0 +1,327 @@
+/* Responsive CATAT controls and compact Rincian quick actions. */
+@keyframes catat-enter {
+  from { opacity: 0; transform: translateY(12px) scale(.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes catat-glow {
+  0%, 100% { box-shadow: 0 10px 28px #a8750928; }
+  50% { box-shadow: 0 12px 32px #a8750945; }
+}
+@keyframes catat-icon-pop {
+  from { transform: scale(.82) rotate(-10deg); }
+  to { transform: scale(1) rotate(0); }
+}
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+@media (min-width: 761px) {
+  #nav .nav-add { display: none !important; }
+
+  .desktop-add {
+    position: fixed;
+    z-index: 12;
+    right: clamp(20px, 3vw, 38px);
+    bottom: clamp(20px, 3vh, 30px);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 58px;
+    padding: 0 24px;
+    border: 0;
+    border-radius: 16px;
+    background: #e3a50b;
+    color: #fff;
+    font-size: .96rem;
+    font-weight: 800;
+    letter-spacing: .035em;
+    box-shadow: 0 10px 28px #a8750928;
+    animation: catat-enter .38s cubic-bezier(.2,.8,.2,1) both,
+               catat-glow 3.8s 1s ease-in-out infinite;
+    transition: transform .18s ease, background-color .18s ease, box-shadow .18s ease;
+  }
+  .desktop-add:hover {
+    background: #cf9200;
+    color: #fff;
+    transform: translateY(-4px);
+    box-shadow: 0 15px 34px #a8750945;
+    filter: none;
+  }
+  .desktop-add span {
+    color: #fff;
+    font-size: 1.35rem;
+    line-height: 1;
+    animation: catat-icon-pop .35s .18s ease-out both;
+  }
+
+  #quick-dialog[data-variant="radial"] {
+    position: fixed;
+    inset: auto 28px 98px auto;
+    width: auto;
+    max-width: calc(100vw - 32px);
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .radial-add-panel { padding: 0; }
+  .radial-add-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 12px 34px #10272025;
+  }
+  .radial-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 5px 11px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: .84rem;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  .radial-action:hover { background: var(--bg); }
+  .radial-action-icon {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #eaf2ed;
+    color: var(--pri);
+  }
+  .radial-action-icon svg { width: 18px; height: 18px; }
+  .radial-action-label { white-space: nowrap; }
+  .radial-close {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--acc);
+    color: #fff;
+    cursor: pointer;
+    transition: transform .16s ease;
+  }
+  .radial-close:hover { transform: rotate(90deg); }
+  .radial-close svg { width: 18px; height: 18px; }
+}
+
+@media (max-width: 760px) {
+  #desktop-add { display: none !important; }
+
+  aside {
+    inset: auto 0 0;
+    width: 100%;
+    padding: .35rem .3rem calc(.35rem + env(safe-area-inset-bottom));
+    border-top: 1px solid #ffffff20;
+    border-radius: 16px 16px 0 0;
+    background: var(--deep);
+    box-shadow: 0 -8px 26px #09251b28;
+  }
+  #nav {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: end;
+    gap: 2px;
+    padding: 0 .15rem;
+  }
+  #nav a,
+  #nav .nav-add {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: 100%;
+    min-width: 0;
+    min-height: 62px;
+    padding: .35rem .08rem;
+    border: 0;
+    border-radius: 10px;
+    color: #d7e7e0;
+    font-size: .68rem;
+    line-height: 1.15;
+    text-align: center;
+    white-space: nowrap;
+    opacity: .88;
+  }
+  #nav a svg { width: 20px; height: 20px; }
+  #nav a[aria-current="page"] {
+    background: #ffffff16;
+    color: #fff;
+    font-weight: 750;
+    opacity: 1;
+  }
+  #nav a[aria-current="page"]::before {
+    left: 50%;
+    right: auto;
+    top: auto;
+    bottom: 3px;
+    width: 20px;
+    height: 3px;
+    transform: translateX(-50%);
+  }
+  #nav .nav-add {
+    gap: 3px;
+    padding: .2rem .08rem;
+    background: transparent;
+    color: #fff;
+    border: 0;
+    font-weight: 750;
+    opacity: 1;
+  }
+  #nav .nav-add svg {
+    width: 42px;
+    height: 42px;
+    padding: 10px;
+    border-radius: 50%;
+    background: var(--acc);
+    color: #fff;
+    box-shadow: 0 5px 14px #a875093b;
+    transition: transform .18s ease, box-shadow .18s ease;
+  }
+  #nav .nav-add[aria-expanded="true"] svg {
+    transform: rotate(45deg);
+    box-shadow: 0 5px 16px #a8750955;
+  }
+  #nav .nav-add span {
+    max-width: 100%;
+    color: #fff;
+    font-size: .64rem;
+    line-height: 1.1;
+  }
+
+  #quick-dialog[data-variant="radial"] {
+    position: fixed;
+    inset: auto auto calc(70px + env(safe-area-inset-bottom)) 50%;
+    transform: translateX(-50%);
+    width: min(340px, calc(100vw - 24px));
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .radial-add-panel { padding: 0; }
+  .radial-add-actions {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 18px;
+    padding: 0;
+  }
+  .radial-action {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    min-width: 74px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    cursor: pointer;
+  }
+  .radial-action-icon {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: #fff;
+    color: var(--pri);
+    box-shadow: 0 5px 16px #1027201e;
+    transition: transform .16s ease;
+  }
+  .radial-action:active .radial-action-icon { transform: scale(.94); }
+  .radial-action-icon svg { width: 21px; height: 21px; }
+  .radial-action-label {
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--deep);
+    color: #fff;
+    font-size: .72rem;
+    font-weight: 650;
+    white-space: nowrap;
+    box-shadow: 0 3px 10px #10272020;
+  }
+  .radial-close {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    flex: 0 0 48px;
+    margin-top: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--acc);
+    color: #fff;
+    box-shadow: 0 6px 18px #a8750945;
+    cursor: pointer;
+  }
+  .radial-close svg { width: 21px; height: 21px; }
+  #main { padding-bottom: calc(8.5rem + env(safe-area-inset-bottom)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desktop-add,
+  .desktop-add span,
+  .radial-action-icon,
+  .radial-close,
+  #nav .nav-add svg {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* The compact Rincian quick menu floats without dimming the rest of the app. */
+#quick-dialog[data-variant="radial"]::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+#quick-dialog[data-variant="radial"] .radial-add-panel {
+  animation: catat-enter .2s ease-out both;
+}
+@media (min-width: 761px) {
+  #quick-dialog[data-variant="radial"] {
+    bottom: calc(clamp(20px, 3vh, 30px) + 72px);
+    right: clamp(20px, 3vw, 38px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #quick-dialog[data-variant="radial"] .radial-add-panel { animation: none !important; }
+}
