@@ -29,7 +29,7 @@ test('quick actions open transaction entry directly and keep Rincian choices com
   assert.match(ui, /label: 'Anggaran'/);
   assert.match(ui, /label: 'Tabungan'/);
   assert.match(ui, /class: 'radial-action'/);
-  assert.match(ui, /class: 'radial-close'/);
+  assert.doesNotMatch(ui, /radial-close/);
   assert.match(ui, /IC\.transaksi =/);
 });
 
