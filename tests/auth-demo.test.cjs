@@ -26,7 +26,9 @@ test('welcome and login screens load the same isolated interactive sample ledger
   const demoStart = auth.indexOf('  function renderDemoLedger(mount) {');
   const demoEnd = auth.indexOf('\n  function message(text)', demoStart);
   const demoSource = auth.slice(demoStart, demoEnd);
-  assert.doesNotMatch(demoSource, /localStorage|save\\(|KANTONG_CLOUD/);
+  assert.equal(demoSource.includes('localStorage'), false);
+  assert.equal(demoSource.includes('save('), false);
+  assert.equal(demoSource.includes('KANTONG_CLOUD'), false);
   assert.match(css, /\.demo-controls button/);
   assert.match(css, /\.auth-login-layout/);
 });
