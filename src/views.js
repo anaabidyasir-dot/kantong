@@ -229,7 +229,7 @@ V.beranda=()=>{
      return h('li',{class:'category-legend-item','aria-label':c+', '+percent+' persen, '+rp(v)},
       h('span',{class:'category-legend-name'},h('i',{class:'sw',style:'background:'+col(c)}),h('span',{},c)),
       h('small',{class:'category-percent'},percent+'%'),
-      h('strong',{class:'category-amount'},rp(v));
+      h('strong',{class:'category-amount'},rp(v)));
     }))):empty('Belum ada pengeluaran bulan ini.')),
    h('section',{class:'pn'},h('h2',{},'7 hari terakhir'),ch,h('p',{class:'mute sm'},'Total '+rp(w1)+' dalam seminggu.'))),
   h('h2',{},'Transaksi hari ini'),rec.length?rec.map(t=>txRow(t)):empty('Belum ada transaksi hari ini.'));
