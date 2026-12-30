@@ -147,26 +147,27 @@
 
   function renderWelcome(focus = false) {
     signedOutPage = 'welcome';
-    screen.innerHTML = `<section class="welcome-layout entry-motion" aria-labelledby="welcome-title">
-      <div class="welcome-copy">
-        ${brand}
-        <div class="welcome-main">
-          <h1 id="welcome-title" tabindex="-1">Pahami pengeluaranmu.<br>Rencanakan langkah berikutnya.</h1>
-          <p>Catat uang masuk dan keluar, pantau anggaran, lalu sisihkan uang untuk tujuanmu.</p>
-          <button type="button" class="welcome-cta">Masuk ke Kantong <span aria-hidden="true">→</span></button>
+    screen.innerHTML = `<div class="auth-page-shell entry-motion">
+      <section class="welcome-layout" aria-labelledby="welcome-title">
+        <div class="welcome-copy">
+          ${brand}
+          <div class="welcome-main">
+            <h1 id="welcome-title" tabindex="-1">Pahami pengeluaranmu.<br>Rencanakan langkah berikutnya.</h1>
+            <p>Catat uang masuk dan keluar, pantau anggaran, lalu sisihkan uang untuk tujuanmu.</p>
+            <button type="button" class="welcome-cta">Masuk ke Kantong <span aria-hidden="true">→</span></button>
+          </div>
         </div>
-        <small class="welcome-footer">Kantong · Pencatat keuangan pribadi</small>
-      </div>
-      <div class="welcome-visual">
-        <div class="demo-ledger-mount"></div>
-      </div>
-    </section>`;
+        <div class="welcome-visual">
+          <div class="demo-ledger-mount"></div>
+        </div>
+      </section>
+      <small class="auth-page-footer">© 2026 Kantong</small>
+    </div>`;
     screen.querySelector('.welcome-cta').addEventListener('click', () => renderLogin(true));
     renderDemoLedger(screen.querySelector('.demo-ledger-mount'));
     if (focus) focusHeading();
   }
 
-  
   function renderLogin(focus = false) {
     signedOutPage = 'login';
     screen.innerHTML = `<div class="auth-page-shell entry-motion">
