@@ -147,3 +147,130 @@ dialog#dq[open]::backdrop{animation:kantong-backdrop .18s ease-out both}
  .section-heading{margin-top:1.1rem}
 }
 @media(prefers-reduced-motion:reduce){#nav a,#nav .nav-add,.desktop-add,.quick-add-option{transition:none} .page-enter{animation:none} #toast{animation:none}}
+
+
+/* Beranda: kartu saldo dengan lapisan transparan dan kontrol privasi. */
+.hero-refined{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  padding:clamp(18px,3.2vw,34px);
+  border:1px solid #a6d8c7;
+  border-radius:26px;
+  background:linear-gradient(125deg,#073d33 0%,#075747 52%,#0d8063 100%);
+  box-shadow:0 16px 38px #0b3d3326,inset 0 1px 0 #ffffff3d;
+}
+.hero-refined::before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  width:78%;
+  height:125%;
+  right:-20%;
+  bottom:-70%;
+  border:1px solid #dcfff34d;
+  border-radius:50%;
+  transform:rotate(-24deg);
+  box-shadow:0 0 0 18px #dcfff314,0 0 0 40px #dcfff30f,0 0 0 70px #dcfff30a;
+  pointer-events:none;
+}
+.hero.hero-refined::after{
+  display:block;
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:8% -12% auto auto;
+  width:54%;
+  height:62%;
+  border-radius:50%;
+  background:radial-gradient(ellipse at 45% 55%,#69e9bb38 0%,#31bb9630 34%,transparent 72%);
+  filter:blur(5px);
+  pointer-events:none;
+}
+.hero-refined .hero-top{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:.35rem}
+.hero-heading{display:flex;align-items:center;gap:12px;min-width:0}
+.hero-heading svg{width:26px;height:26px;flex:none;color:#c8f3e3}
+.hero-refined .hero-heading .k{margin:0;font-size:1rem;font-weight:650;opacity:1;color:#f2fff9}
+.hero-refined .hero-period{display:inline-flex;align-items:center;max-width:48%;padding:7px 12px;border:1px solid #ffffff42;border-radius:999px;background:#ffffff18;color:#e7fff5;font-size:.82rem;line-height:1.35;text-align:center}
+.hero-refined .big{position:relative;z-index:1;margin:.55rem 0 1.1rem;color:#fff;font-size:clamp(2.35rem,7vw,4.25rem);font-weight:800;line-height:1.05;letter-spacing:-.045em}
+.hero-main-value{display:block;overflow-wrap:anywhere}
+.hero-usage{position:relative;z-index:1;margin-bottom:1.2rem}
+.hero-refined .hero-progress-label{display:flex;justify-content:space-between;gap:10px;margin-bottom:9px;color:#e4f8ef;font-size:.88rem}
+.hero-refined .bar{height:12px;border:1px solid #ffffff2d;background:#ffffff30;box-shadow:inset 0 1px 3px #05291f45}
+.hero-refined .bar i{background:linear-gradient(90deg,#f5b51b,#ffd25a);box-shadow:0 0 12px #ffc83c88}
+.hero-progress-detail,.hero-hint{margin:.55rem 0 0;color:#e1f4eb;font-size:.84rem;opacity:.92}
+.hero-balance-panel{
+  position:relative;
+  z-index:1;
+  margin-top:1.15rem;
+  padding:clamp(16px,2.8vw,24px);
+  border:1px solid #d8fff052;
+  border-radius:22px;
+  background:linear-gradient(135deg,#eafff52b,#dcfff51a);
+  box-shadow:inset 0 1px 0 #ffffff40,0 8px 24px #032d2320;
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+}
+.hero-balance-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#e7fff4;font-size:.9rem}
+.balance-toggle{
+  display:grid;
+  place-items:center;
+  width:42px;
+  height:42px;
+  flex:none;
+  padding:0;
+  border:1px solid #ffffff42;
+  border-radius:12px;
+  background:#ffffff18;
+  color:#f1fff8;
+  cursor:pointer;
+}
+.balance-toggle:hover{background:#ffffff2a}
+.balance-toggle svg{width:21px;height:21px}
+.hero-balance-amount{margin:.1rem 0 1rem;color:#fff;line-height:1.2}
+.hero-balance-amount strong{font-size:clamp(1.9rem,5.5vw,2.75rem);font-weight:780;letter-spacing:-.035em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.hero-account-divider{height:1px;background:#ffffff38;margin:.75rem 0 1rem}
+.hero-account-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,3vw,28px)}
+.hero-account-stat{display:grid;gap:5px;min-width:0}
+.hero-stat-label{display:flex;align-items:center;gap:8px;color:#e6fff3;font-size:.84rem;line-height:1.3}
+.hero-stat-label svg{width:21px;height:21px;flex:none;padding:3px;border-radius:7px;background:#ffffff25}
+.hero-account-stat:first-child .hero-stat-label svg{color:#b8ffe1}
+.hero-account-stat:last-child .hero-stat-label svg{color:#ffd1bf}
+.hero-account-stat>b{color:#fff;font-size:clamp(1rem,2.6vw,1.3rem);font-weight:750;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.setting-readonly{color:var(--ink)}
+.setting-readonly b{font-weight:500;color:var(--mute)}
+.lg{min-width:0}
+.lg ul{min-width:0}
+.lg li.category-legend-item{display:flex;align-items:center;gap:.5rem;padding:.35rem 0;min-width:0}
+.category-legend-name{display:flex;align-items:center;gap:.5rem;flex:1;min-width:0;margin:0!important;font-weight:500!important}
+.category-legend-name>span{min-width:0;margin:0!important;font-weight:500!important;overflow-wrap:anywhere}
+.category-percent{flex:none;min-width:2.35rem;color:var(--pri);font-size:.78rem;font-weight:750;text-align:right;font-variant-numeric:tabular-nums}
+.category-amount{flex:none;font-size:.88rem;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:760px){
+  .hero-refined{border-radius:22px;padding:18px}
+  .hero-refined .hero-top{align-items:flex-start}
+  .hero-heading{gap:9px}
+  .hero-heading svg{width:23px;height:23px}
+  .hero-refined .hero-heading .k{font-size:.9rem}
+  .hero-refined .hero-period{max-width:46%;padding:6px 9px;font-size:.72rem}
+  .hero-refined .big{font-size:clamp(2.05rem,8vw,3.2rem)}
+  .hero-balance-panel{border-radius:18px;padding:16px}
+  .hero-balance-amount strong{font-size:clamp(1.75rem,7vw,2.35rem)}
+  .hero-account-stats{gap:12px}
+  .hero-stat-label{font-size:.76rem;gap:6px}
+  .hero-account-stat>b{font-size:clamp(.88rem,3.5vw,1.1rem)}
+}
+@media(max-width:440px){
+  .lg{flex-direction:column;align-items:stretch}
+  .lg .donut{align-self:center;width:136px;height:136px}
+  .lg ul{width:100%}
+}
+@media(max-width:360px){
+  .hero-refined{padding:15px}
+  .hero-refined .hero-period{font-size:.68rem;padding:5px 7px}
+  .hero-account-stats{gap:9px}
+  .hero-account-stat>b{font-size:.82rem}
+  .category-legend-item{gap:.35rem!important}
+  .category-amount{font-size:.82rem}
+  .category-percent{min-width:2rem}
+}
