@@ -13,9 +13,6 @@ node_modules/
 coverage/
 .vscode/
 
-# Local Supabase migration credentials and private exports
-.env
-.env.*
-!.env.example
+# Local migration downloads and private exports
 receipts-backup/
 supabase-backup/
