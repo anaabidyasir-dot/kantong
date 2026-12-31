@@ -16,10 +16,11 @@ function clean(d){
  b.tx=A(d.tx).map((t,i)=>{
   const type=t.type==='in'?'in':'out';
   const receipt = typeof t.receipt === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(t.receipt) ? {receipt:t.receipt} : {};
+  const receiptMeta = receipt.receipt && ['image/jpeg','image/png','application/pdf'].includes(t.receiptMime) ? {receiptMime:t.receiptMime} : {};
   const rawCategory=catName(t.cat)||'Lainnya';
   const savingsDeposit=t.savingsDeposit===true&&type==='out'&&sameCat(rawCategory,'Tabungan')&&typeof t.goalId==='string'&&!!t.goalId;
   const goalId=savingsDeposit?str(t.goalId,40):'';
-  return{...receipt,...(savingsDeposit?{savingsDeposit:true,goalId}:{}),id:str(t.id,40)||'tx-'+i,date:dt(t.date),type,cat:savingsDeposit?'Tabungan':rawCategory,amt:num(t.amt),title:str(t.title,80).trim(),note:str(t.note,240)};
+  return{...receipt,...receiptMeta,...(savingsDeposit?{savingsDeposit:true,goalId}:{}),id:str(t.id,40)||'tx-'+i,date:dt(t.date),type,cat:savingsDeposit?'Tabungan':rawCategory,amt:num(t.amt),title:str(t.title,80).trim(),note:str(t.note,240)};
  }).filter(t=>t.date&&t.amt>0);
  if(d.bud&&typeof d.bud==='object'&&!Array.isArray(d.bud))for(const [c,v] of Object.entries(d.bud).slice(0,500)){const name=catName(c);if(name&&num(v)>0)b.bud[name]=num(v)}
  for(const type of ['out','in']){
@@ -43,7 +44,6 @@ function save(){
   const cloud=window.KantongCloud;
   const user=window.KANTONG_CURRENT_USER;
   if(cloud&&cloud.isAuthenticated()&&user&&user.id){
-   localStorage.setItem('kantong.v1.user.'+user.id,JSON.stringify(S));
    cloud.saveFinance(S).catch(e=>{
     console.error('Kantong sync:',e);
     toast('Perubahan tersimpan di perangkat ini, tetapi belum tersinkron. Periksa internet lalu coba lagi.');
