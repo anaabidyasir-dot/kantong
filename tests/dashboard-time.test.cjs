@@ -222,14 +222,14 @@ test('week tabs and individual day bars work through real Beranda click handlers
   assert.deepEqual(byClass('daily-bar-date').map(element=>element.textContent),['22','23','24','25','26','27','28','29','30','31']);
 
   tab(2).click();
-  const noTimeDay=byClass('daily-bar-item').find(element=>element.attributes.title.includes('2026-12-10'));
+  const noTimeDay=byClass('daily-bar-item').find(element=>element.attributes['data-date']==='2026-12-10');
   assert.ok(noTimeDay,'Pekan 2 should show day 10');
   noTimeDay.click();
   assert.equal(byClass('time-chart-svg').length,1,'Selecting a day must render the X/Y chart');
   assert.equal(byClass('chart-no-data').length,1,'A day without a recorded hour still shows the axes and guidance');
 
   byClass('chart-return')[0].click();
-  const timedDay=byClass('daily-bar-item').find(element=>element.attributes.title.includes('2026-12-09'));
+  const timedDay=byClass('daily-bar-item').find(element=>element.attributes['data-date']==='2026-12-09');
   timedDay.click();
   assert.equal(byClass('time-chart-svg').length,1);
   assert.equal(byClass('time-series-point').length,2,'Transactions at the same time are grouped into one point');

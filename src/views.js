@@ -376,6 +376,7 @@ V.beranda=()=>{
     const height=day.amount?Math.max(5,day.amount/maxValue*100):3;
     const button=h('button',{
      type:'button',class:'daily-bar-item'+(day.amount?' has-expense':''),
+     'data-date':day.date,
      title:day.weekday+', '+fmtD(day.date)+' · '+rp(day.amount),
      'aria-label':'Pilih '+day.weekday+', '+fmtD(day.date)+', pengeluaran '+rp(day.amount)+' untuk melihat grafik per jam',
      'aria-pressed':'false',
