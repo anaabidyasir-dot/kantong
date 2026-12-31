@@ -14,7 +14,7 @@ function financeModel() {
     window: {},
     console
   };
-  return vm.runInNewContext(read('src/finance.js') + '\n({ clean, tm, monthWeekRange })', context);
+  return vm.runInNewContext(read('src/finance.js') + '\n({ clean, tm, monthWeekRange, aggregateTimedExpenses })', context);
 }
 
 test('optional transaction times accept valid HH:MM and ignore invalid values', () => {
@@ -105,4 +105,45 @@ test('month picker is icon-only, tabs have no arrows, cards have spacing and tim
   assert.match(css, /\.dashboard-cards\s*\{[\s\S]*gap:/);
   assert.match(css, /\.time-control\s*\{[\s\S]*width:\s*100%/);
   assert.match(css, /\.time-toggle\s*\{[\s\S]*width:\s*100%/);
+});
+
+
+test('selectedDate is declared in Beranda state for both week and daily chart interactions',()=>{
+ const views=read('src/views.js');
+ assert.match(views,/let chartMonth=currentMonth,activeWeek=1,chartMode='bars',selectedDate='';/);
+ assert.match(views,/selectedDate=day\.date;chartMode='line';renderWeeklyChart\(\)/);
+ assert.match(views,/selectedDate='';renderWeeklyChart\(\)/);
+});
+test('timed expenses are grouped by HH:MM for exactly one day',()=>{
+ const {aggregateTimedExpenses}=financeModel();
+ const actual=aggregateTimedExpenses([
+  {date:'2026-12-09',type:'out',amt:20000,time:'09:00'},
+  {date:'2026-12-09',type:'out',amt:30000,time:'09:00'},
+  {date:'2026-12-09',type:'out',amt:10000,time:'18:30'},
+  {date:'2026-12-10',type:'out',amt:50000,time:'12:00'},
+  {date:'2026-12-09',type:'in',amt:90000,time:'10:00'},
+  {date:'2026-12-09',type:'out',amt:60000,time:'11:00',savingsDeposit:true},
+  {date:'2026-12-09',type:'out',amt:70000}
+ ],'2026-12-09');
+ assert.deepEqual(JSON.parse(JSON.stringify(actual)),[
+  {time:'09:00',amount:50000,count:2},
+  {time:'18:30',amount:10000,count:1}
+ ]);
+});
+test('line chart keeps X and Y axes visible when a selected day has no timed transactions',()=>{
+ const views=read('src/views.js');
+ const chart=views.slice(views.indexOf('const buildTimeChart='),views.indexOf('const renderWeeklyChart='));
+ assert.match(chart,/const svg=sv\('svg'/);
+ assert.match(chart,/Jam transaksi/);
+ assert.match(chart,/Nominal/);
+ assert.match(chart,/chart-no-data/);
+ assert.doesNotMatch(chart,/if\(!points\.length\)\{[\s\S]*return wrapper/);
+});
+test('Atur jam label is centered and its clock icon is independently positioned',()=>{
+ const css=read('styles/dashboard-refinements.css');
+ const button=css.slice(css.lastIndexOf('.time-toggle {'));
+ assert.match(button,/justify-content:\s*center/);
+ assert.match(button,/text-align:\s*center/);
+ assert.match(button,/width:\s*100%/);
+ assert.match(button,/\.time-toggle svg\s*\{[\s\S]*position:\s*absolute[\s\S]*left:/);
 });

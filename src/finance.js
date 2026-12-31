@@ -20,6 +20,20 @@ function monthWeekRange(month,week){
  const iso=day=>month+'-'+String(day).padStart(2,'0');
  return {start:iso(firstDay),end:iso(lastDay),firstDay,lastDay};
 }
+function aggregateTimedExpenses(entries,date){
+ if(!Array.isArray(entries)||typeof date!=='string')return [];
+ const grouped=new Map();
+ entries.forEach(entry=>{
+  if(!entry||entry.date!==date||entry.type!=='out'||entry.savingsDeposit===true||!tm(entry.time))return;
+  const amount=Number(entry.amt);
+  if(!Number.isFinite(amount)||amount<=0)return;
+  const point=grouped.get(entry.time)||{time:entry.time,amount:0,count:0};
+  point.amount+=amount;
+  point.count+=1;
+  grouped.set(entry.time,point);
+ });
+ return [...grouped.values()].sort((a,b)=>a.time.localeCompare(b.time));
+}
 function clean(d){
  const b=blank();
  if(!d||typeof d!=='object'||Array.isArray(d))return b;

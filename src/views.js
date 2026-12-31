@@ -266,7 +266,7 @@ V.beranda=()=>{
  renderCategories();
 
  // Four predictable date ranges make Pekan 1–4 available in every month.
- let chartMonth=currentMonth,activeWeek=1,chartMode='bars';
+ let chartMonth=currentMonth,activeWeek=1,chartMode='bars',selectedDate='';
  const chartMonthLabel=h('p',{class:'dashboard-card-subtitle'},monthName(chartMonth));
  const weekTabs=h('div',{class:'week-tabs',role:'tablist','aria-label':'Pilih pekan'});
  const chartArea=h('div',{class:'week-chart-area'});
@@ -291,52 +291,52 @@ V.beranda=()=>{
   tip.hidden=false;
  };
  const buildTimeChart=(entries,date)=>{
-  const grouped=new Map();
-  entries.filter(entry=>entry.date===date&&entry.time&&tm(entry.time)).forEach(entry=>{
-   const current=grouped.get(entry.time)||{time:entry.time,amount:0,count:0};
-   current.amount+=entry.amt;current.count+=1;grouped.set(entry.time,current);
-  });
-  const points=[...grouped.values()].sort((a,b)=>a.time.localeCompare(b.time)).map(point=>({
+  const points=aggregateTimedExpenses(entries,date).map(point=>({
    ...point,minute:Number(point.time.slice(0,2))*60+Number(point.time.slice(3,5))
   }));
   const wrapper=h('div',{class:'line-chart-wrap'});
   const back=h('button',{type:'button',class:'chart-return',onclick:()=>{
    chartMode='bars';selectedDate='';renderWeeklyChart();
   }},ic('M15 18l-6-6 6-6|M9 12h12'),'Kembali ke grafik pekan');
-  if(!points.length){
-   wrapper.append(h('div',{class:'week-line-empty'},h('b',{},'Belum ada jam pengeluaran pada hari ini.'),h('p',{},'Grafik per jam akan terisi ketika transaksi pengeluaran pada tanggal ini diberi jam.')),back);
-   return wrapper;
-  }
-  const x0=54,x1=326,y0=18,y1=155,plotWidth=x1-x0,plotHeight=y1-y0;
-  const minMinute=points[0].minute,maxMinute=points[points.length-1].minute;
-  const xMin=Math.max(0,minMinute-(maxMinute===minMinute?60:Math.max(20,Math.round((maxMinute-minMinute)*.12))));
-  const xMax=Math.min(1439,maxMinute+(maxMinute===minMinute?60:Math.max(20,Math.round((maxMinute-minMinute)*.12))));
-  const xRange=Math.max(1,xMax-xMin),yMax=Math.max(...points.map(point=>point.amount),1);
+
+  // Draw both axes even when no transaction has a recorded time.
+  const x0=58,x1=326,y0=18,y1=155,plotWidth=x1-x0,plotHeight=y1-y0;
+  const minMinute=points.length?points[0].minute:0;
+  const maxMinute=points.length?points[points.length-1].minute:1439;
+  const padding=points.length?(maxMinute===minMinute?60:Math.max(20,Math.round((maxMinute-minMinute)*.12))):0;
+  const xMin=Math.max(0,minMinute-padding);
+  const xMax=points.length?Math.min(1439,Math.max(minMinute+1,maxMinute+padding)):1439;
+  const xRange=Math.max(1,xMax-xMin);
+  const highestAmount=Math.max(0,...points.map(point=>point.amount));
+  const yStep=Math.max(1000,Math.ceil(highestAmount/4/1000)*1000);
+  const yMax=yStep*4;
   const xPos=point=>x0+(point.minute-xMin)/xRange*plotWidth;
   const yPos=point=>y1-point.amount/yMax*plotHeight;
   const compact=value=>'Rp '+new Intl.NumberFormat('id-ID',{notation:'compact',maximumFractionDigits:1}).format(value);
-  const svg=sv('svg',{viewBox:'0 0 340 205',class:'time-chart-svg','role':'img','aria-label':'Grafik garis nominal pengeluaran berdasarkan jam untuk pekan terpilih'});
-  for(let tick=0;tick<=3;tick++){
-   const value=yMax*tick/3,y=y1-tick/3*plotHeight;
-   svg.append(sv('line',{x1:x0,y1:y,x2:x1,y2:y,class:'chart-gridline'}));
-   svg.append(sv('text',{x:x0-8,y:y+3,'text-anchor':'end',class:'chart-axis-tick'},document.createTextNode(compact(value))));
+  const svg=sv('svg',{viewBox:'0 0 340 205',class:'time-chart-svg','role':'img','aria-label':'Grafik garis pengeluaran '+fmtD(date)+', sumbu mendatar jam transaksi dan sumbu tegak nominal'});
+  for(let tick=0;tick<=4;tick++){
+   const value=yMax*tick/4,y=y1-tick/4*plotHeight;
+   svg.append(sv('line',{x1:x0,y1:y,x2:x1,y2:y,class:'chart-gridline'}),
+    sv('text',{x:x0-8,y:y+3,'text-anchor':'end',class:'chart-axis-tick'},document.createTextNode(compact(value))));
   }
   for(let tick=0;tick<=4;tick++){
    const minute=Math.round(xMin+xRange*tick/4),x=x0+plotWidth*tick/4;
    const label=String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');
-   svg.append(sv('line',{x1:x,y1:y1,x2:x,y2:y1+4,class:'chart-axis-line'}));
-   svg.append(sv('text',{x,y:y1+18,'text-anchor':'middle',class:'chart-axis-tick'},document.createTextNode(label)));
+   svg.append(sv('line',{x1:x,y1:y1,x2:x,y2:y1+4,class:'chart-axis-line'}),
+    sv('text',{x,y:y1+18,'text-anchor':'middle',class:'chart-axis-tick'},document.createTextNode(label)));
   }
   svg.append(sv('line',{x1:x0,y1:y0,x2:x0,y2:y1,class:'chart-axis-line'}),
    sv('line',{x1:x0,y1:y1,x2:x1,y2:y1,class:'chart-axis-line'}),
    sv('text',{x:13,y:90,transform:'rotate(-90 13 90)','text-anchor':'middle',class:'chart-axis-label'},document.createTextNode('Nominal')),
    sv('text',{x:(x0+x1)/2,y:198,'text-anchor':'middle',class:'chart-axis-label'},document.createTextNode('Jam transaksi')));
-  const path=points.map((point,index)=>(index?'L':'M')+xPos(point).toFixed(2)+' '+yPos(point).toFixed(2)).join(' ');
-  svg.append(sv('path',{d:path,class:'time-series-line'}));
+  if(points.length){
+   const path=points.map((point,index)=>(index?'L':'M')+xPos(point).toFixed(2)+' '+yPos(point).toFixed(2)).join(' ');
+   svg.append(sv('path',{d:path,class:'time-series-line'}));
+  }
   const tooltip=h('div',{class:'chart-tooltip',role:'status',hidden:''});
   points.forEach(point=>{
    const description='Pukul '+point.time+', '+rp(point.amount)+', '+point.count+' transaksi';
-   const circle=sv('circle',{cx:xPos(point),cy:yPos(point),r:8,class:'time-series-point',tabindex:0,role:'button','aria-label':description});
+   const circle=sv('circle',{cx:xPos(point),cy:yPos(point),r:7,class:'time-series-point',tabindex:0,role:'button','aria-label':description});
    circle.append(sv('title',{},document.createTextNode(description)));
    circle.addEventListener('pointerenter',()=>showChartTooltip(tooltip,point));
    circle.addEventListener('focus',()=>showChartTooltip(tooltip,point));
@@ -345,7 +345,12 @@ V.beranda=()=>{
    circle.addEventListener('blur',()=>{tooltip.hidden=true});
    svg.append(circle);
   });
-  wrapper.append(svg,tooltip,back);
+  if(!points.length){
+   wrapper.append(h('p',{class:'chart-no-data'},'Belum ada transaksi pengeluaran yang mencatat jam pada tanggal ini. Gunakan tombol “Atur jam” saat mencatat transaksi agar titik grafik muncul.'));
+  }
+  wrapper.append(svg);
+  if(points.length)wrapper.append(tooltip);
+  wrapper.append(back);
   return wrapper;
  };
  const renderWeeklyChart=()=>{
