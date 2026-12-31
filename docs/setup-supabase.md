@@ -1,48 +1,85 @@
 # Setup Supabase dan deployment
 
-Kantong adalah aplikasi statis. Perubahan antarmuka Google OAuth dan konfirmasi email tidak memerlukan migrasi tabel keuangan.
+Kantong adalah aplikasi statis Vanilla JavaScript tanpa build step. **Jangan pernah menaruh service-role key, secret key, database password, atau Google OAuth Client Secret di frontend, GitHub, atau file yang disajikan publik.**
 
-## Instalasi baru
+## Project Supabase baru
 
-1. Buat proyek Supabase. Isi Project URL dan publishable key di supabase-config.js. Jangan memasukkan service-role key atau secret key.
-2. Untuk instalasi baru saja, jalankan supabase-schema.sql di SQL Editor. Skema mengaktifkan RLS per pengguna. Jangan jalankan skema arsip MySpace.
-3. Aktifkan Google dan pendaftaran pengguna baru. Masukkan Google Client ID dan Secret di Supabase, bukan GitHub. Gunakan callback URL yang ditampilkan Supabase di Google Cloud. Pertahankan pengaturan verifikasi email untuk fitur perubahan email.
-4. Pada Authentication → URL Configuration, gunakan domain produksi sebagai Site URL dan masukkan alamat preview HTTPS serta alamat localhost yang benar sebagai Redirect URLs.
+Gunakan urutan berikut pada Supabase Dashboard → SQL Editor:
 
-## Masuk dan perubahan email
+1. Jalankan `supabase-schema.sql` untuk membuat tabel keuangan `public.user_data` dan RLS.
+2. Jalankan `supabase-migrations/20261203_receipts.sql` untuk membuat tabel bytea legacy. Ini mempertahankan kompatibilitas bila data contoh/backup lama berisi referensi struk.
+3. Jalankan `supabase-migrations/20261231_storage_receipts.sql` untuk membuat bucket private `receipts`, policy pemilik, dan RPC baru.
 
-Antarmuka hanya menawarkan Google. Sebelum menghapus akses OTP lama, pastikan akun Google pemilik data terhubung ke user_id Supabase yang sama. Uji akun lama terlebih dahulu; jangan menghapus atau membuat ulang pengguna untuk memindahkan data. Pembatasan metode login di server perlu direncanakan terpisah karena pengaturan provider berlaku ke seluruh proyek dan fitur perubahan email masih membutuhkan verifikasi.
+Pada Storage → Buckets, pastikan bucket `receipts` bersifat **Private**, batas ukuran 4 MB, dan MIME yang diizinkan hanya JPEG, PNG, dan PDF. Jangan jalankan skema arsip MySpace pada instalasi baru.
 
-Pada Authentication → URL Configuration, tambahkan URL aplikasi dan URL halaman konfirmasi yang tepat, termasuk untuk Deploy Preview. Contoh (ganti domain):
+## Project yang sudah digunakan Kantong
 
-- https://nama-situs.netlify.app/
-- https://nama-situs.netlify.app/auth-confirm.html
-- https://deploy-preview-123--nama-situs.netlify.app/
-- https://deploy-preview-123--nama-situs.netlify.app/auth-confirm.html
+Jangan reset database atau membuat project baru untuk menggantikan project produksi.
 
-Pertahankan Confirm email dan Secure email change. Bila fitur kedua aktif, konfirmasi kedua alamat diperlukan. Di Authentication → Email Templates → Change Email Address, gunakan template berikut setelah versi baru tersedia pada proyek uji:
+1. Pastikan migrasi lama `20261203_receipts.sql` sudah berhasil diterapkan.
+2. Cadangkan database dan lampiran lama terlebih dahulu.
+3. Jalankan hanya migrasi baru `20261231_storage_receipts.sql` pada SQL Editor.
+4. Deploy versi kode baru pada Deploy Preview atau branch pengujian terlebih dahulu.
+5. Ikuti bagian migrasi bytea di bawah untuk memindahkan lampiran lama.
 
-```html
-<h2>Konfirmasi perubahan email Kantong</h2>
-<p><a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=email_change">Buka konfirmasi email</a></p>
-<p>Abaikan pesan ini jika kamu tidak meminta perubahan email.</p>
-```
+Migrasi baru tidak menghapus tabel `public.receipts` atau fungsi lama. Tabel lama sengaja dibiarkan sebagai sumber pemulihan dan fallback baca sampai semua lampiran berhasil dipindahkan.
 
-Template ini mengarahkan pengguna ke halaman Kantong yang meminta klik konfirmasi, sehingga kunjungan otomatis pemindai email tidak langsung memverifikasi token. Template berlaku untuk seluruh proyek Supabase: jangan mengaktifkannya pada proyek produksi selama versi lama masih meminta redirect yang berbeda. Gunakan proyek uji atau koordinasikan perubahan template dengan deployment. Template bawaan ConfirmationURL juga masih dapat memproses tautan pada Supabase, tetapi tampilan hasil pertama dari dua konfirmasi dapat berada di Supabase.
+## Konfigurasi browser
 
-SMTP bawaan memiliki batas pengiriman dan penerima. Bila pengiriman gagal, periksa Authentication Logs, custom SMTP dan batas pengiriman. Matikan link tracking penyedia SMTP untuk tautan autentikasi. Jangan membagikan token konfirmasi. Minta tautan baru setelah konfigurasi benar. Email akun Kantong tidak mengganti identitas Google; tetap gunakan Google yang terhubung. Periksa user_id sebelum dan sesudah perubahan.
+Isi Project URL dan **Publishable Key** pada `supabase-config.js`. Publishable Key memang dirancang untuk browser. Jangan memasukkan `service_role`, `sb_secret_*`, database password, atau OAuth Client Secret ke frontend.
 
-## Netlify dan review
+Aktifkan Google Provider. Simpan Google Client ID dan Client Secret pada konfigurasi Supabase, bukan di GitHub. Atur Authentication → URL Configuration dengan Site URL domain produksi dan Redirect URLs yang benar-benar digunakan: domain produksi, halaman `auth-confirm.html`, URL preview yang diperlukan, serta localhost saat pengembangan. Hindari wildcard redirect yang terlalu luas.
 
-Gunakan publish directory root (.), tanpa build command, production branch main. Buka Deploy Preview dari pull request. Jika preview gagal, periksa Deploys dan URL allowlist. Gunakan akun dan proyek uji; branch terpisah tidak otomatis membuat database terpisah.
+## Migrasi lampiran lama: bytea ke private Storage
 
-## Pemeriksaan sebelum merge
+Versi lama menyimpan isi file pada `public.receipts.body` sebagai PostgreSQL `bytea`. Versi baru mengunggah file ke private bucket Storage. Tabel lama dipertahankan sampai file sudah disalin, diverifikasi, dan diuji.
 
-- Jalankan node --test tests/*.test.cjs.
-- Uji Google, akun lama, logout, reload, dan tautan konfirmasi email yang kedaluwarsa.
-- Uji pengubahan nama dan email, termasuk membuka tautan di perangkat lain.
-- Uji pemisahan data dua akun, transaksi, anggaran, tabungan, utang, cadangan dan sinkronisasi.
-- Periksa tampilan 320, 390, 768 dan 1280 piksel, navigasi keyboard dan reduced motion.
-- Perhatikan bahwa snapshot JSON belum mendukung penggabungan perubahan simultan.
+Migrasi memerlukan Node.js 22 atau lebih baru dan tidak memerlukan package tambahan.
 
-Tabel dan arsip MySpace tidak dihapus. Lihat [arsip](legacy/README.md) bila perlu.
+1. Buat backup database dan file terlebih dahulu. Pastikan backup dapat dibuka atau dipulihkan pada project uji.
+2. Unduh repository ke komputer sendiri. Salin `.env.example` menjadi `.env`.
+3. Isi `SUPABASE_URL` dan `SUPABASE_SECRET_KEY` di file lokal menggunakan Secret Key baru (`sb_secret_...`). Skrip juga menerima `SUPABASE_SERVICE_ROLE_KEY` sebagai fallback untuk project yang masih memakai key legacy. Keduanya memiliki hak istimewa tinggi: gunakan hanya untuk skrip migrasi lokal, jangan commit, dan jangan kirim melalui chat.
+4. Pastikan `.env` diabaikan Git:
+
+   ```powershell
+   git check-ignore .env
+   ```
+
+5. Tutup tab Kantong versi lama pada semua perangkat yang sedang digunakan agar versi lama tidak menambahkan lampiran baru ke tabel bytea.
+6. Jalankan simulasi. Mode ini membaca dan memvalidasi data, tetapi tidak mengunggah, mengubah, atau menghapus:
+
+   ```powershell
+   node --env-file=.env scripts/migrate-receipts-to-storage.mjs
+   ```
+
+7. Tinjau jumlah file dan pesan gagal. Setelah backup dan hasil simulasi dipastikan benar, salin file dan metadata tanpa menghapus sumber:
+
+   ```powershell
+   node --env-file=.env scripts/migrate-receipts-to-storage.mjs --apply
+   ```
+
+8. Deploy versi baru pada preview atau lingkungan uji. Uji beberapa struk lama dan baru: buka, unduh, dan pastikan akun lain tidak dapat mengakses lampiran tersebut.
+9. Setelah semua pengujian dan backup berhasil, penghapusan sumber lama dapat dilakukan sebagai langkah terpisah:
+
+   ```powershell
+   node --env-file=.env scripts/migrate-receipts-to-storage.mjs --apply --delete-legacy
+   ```
+
+Skrip hanya menghapus baris bytea yang berhasil diunggah, diunduh kembali, checksum SHA-256-nya cocok, serta transaksi pemilik berhasil diberi metadata MIME. Baris yang gagal atau tidak lagi dirujuk transaksi tetap dipertahankan. Penghapusan dilakukan setelah semua halaman sumber dibaca. Perintah dapat dijalankan kembali untuk mencoba ulang file yang belum berhasil.
+
+Jangan menghapus tabel atau RPC lama dalam migrasi yang sama. Hapus keduanya hanya setelah semua pengguna memakai versi baru, lampiran telah diverifikasi, backup telah dibuat, dan perubahan schema terpisah sudah ditinjau.
+
+## Netlify dan pengujian
+
+Netlify: publish directory root (`.`), tanpa build command, production branch `main`. Deploy Preview tidak otomatis memakai project Supabase terpisah. Gunakan project dan akun uji untuk pengujian yang mengubah data.
+
+Sebelum merge:
+- Jalankan `node --test tests/*.test.cjs`.
+- Uji login Google, logout, reload, dan konfirmasi email.
+- Uji dua akun berbeda untuk transaksi dan file struk.
+- Uji upload, view, download, replace, delete, dan lampiran legacy.
+- Periksa Security Advisor, RLS, Storage policies, serta status private bucket.
+- Uji tampilan 320, 390, 768, dan 1280 piksel.
+- Ingat bahwa backup JSON di aplikasi belum mencakup isi file struk dan sinkronisasi snapshot masih dapat mengalami konflik saat dua perangkat menyimpan bersamaan.
+
+Lihat [arsitektur](architecture.md), [panduan struk](review-struk.md), dan [backup/pemulihan](backup-and-recovery.md).

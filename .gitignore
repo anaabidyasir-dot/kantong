@@ -12,3 +12,7 @@ kantong-cadangan-*.json
 node_modules/
 coverage/
 .vscode/
+
+# Local migration downloads and private exports
+receipts-backup/
+supabase-backup/

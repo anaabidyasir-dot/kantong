@@ -1,34 +1,56 @@
 # Kantong
 
-Kantong adalah pencatat keuangan pribadi yang membantu kamu memahami arus uang, merencanakan pengeluaran, dan membangun kebiasaan menabung.
+Kantong adalah pencatat keuangan pribadi untuk membantu memahami arus uang, merencanakan pengeluaran, dan membangun kebiasaan menabung.
 
-## Apa yang bisa kamu lakukan?
+## Fitur
 
-- **Pantau saldo** dan ringkasan pemasukan serta pengeluaran.
-- **Catat transaksi** pemasukan dan pengeluaran, lalu cari atau ubah catatan yang sudah dibuat.
-- **Kelola rincian keuangan** dalam satu tempat: batas anggaran per kategori dan target tabungan.
-- **Lihat riwayat setoran** supaya uang yang dipindahkan ke tabungan tetap tercatat.
-- **Kelola utang dan piutang** serta hitung pembagian tagihan.
-- **Simpan struk** sebagai lampiran transaksi.
-- **Gunakan akun Google** untuk menyimpan data secara online dan menyinkronkannya antarperangkat.
-- **Unduh dan pulihkan cadangan** data melalui menu profil.
+- Pantau saldo dan ringkasan pemasukan/pengeluaran.
+- Catat, cari, ubah, dan hapus transaksi.
+- Kelola anggaran per kategori dan target tabungan.
+- Lihat riwayat setoran tabungan.
+- Kelola utang dan piutang serta hitung pembagian tagihan.
+- Lampirkan struk JPG, PNG, atau PDF pada transaksi.
+- Login Google untuk menyimpan data di Supabase dan menyinkronkannya antarperangkat.
+- Ekspor dan pulihkan snapshot data keuangan dalam format JSON.
 
-## Mulai menggunakan Kantong
+## Teknologi
 
-Buka aplikasi Kantong pada alamat web yang disediakan pemilik aplikasi, lalu masuk menggunakan akun Google. Gunakan akun Google yang sama setiap kali masuk agar catatan tersimpan pada akun yang tepat.
+Kantong menggunakan HTML, CSS, dan Vanilla JavaScript tanpa framework atau build step. Backend menggunakan Supabase Auth, PostgreSQL, Row Level Security, Realtime, dan private Storage. Hosting statis dapat dilakukan melalui Netlify.
 
-Pada ponsel, menu utama berada di bagian bawah layar. Tombol **Tambah** di tengah menyesuaikan tindakan dengan halaman yang sedang dibuka. Pengaturan akun dan cadangan dapat ditemukan melalui foto profil.
+## Menjalankan secara lokal
 
-## Data dan privasi
+Kantong tidak membutuhkan proses build. Jalankan folder repository melalui static local server, lalu buka alamat lokalnya di browser. Isi `supabase-config.js` dengan Project URL dan Publishable Key dari project Supabase pengujian.
 
-Catatan keuangan disimpan pada layanan Supabase dan dikaitkan dengan akun yang sedang masuk. Kantong menggunakan kebijakan Row Level Security untuk membatasi akses data berdasarkan identitas akun. Salinan lokal pada browser membantu aplikasi tetap menampilkan data yang pernah dimuat, tetapi bukan pengganti cadangan.
+Jangan menggunakan kredensial produksi untuk pengujian yang mengubah data. Jangan pernah meletakkan service-role key, secret key, password database, atau Google OAuth Client Secret di frontend.
 
-Kamu tetap bertanggung jawab menjaga keamanan akun Google dan perangkat. Jangan membagikan file cadangan karena isinya memuat catatan keuangan yang dapat dibaca. Kunci Supabase berjenis *publishable* yang digunakan aplikasi bukan kata sandi; keamanan data tetap bergantung pada konfigurasi RLS dan kebijakan database.
+## Data, privasi, dan backup
 
-## Bantuan
+Data transaksi disimpan pada Supabase dan dibatasi dengan Row Level Security berdasarkan akun. Lampiran struk baru disimpan di bucket Storage **private**, dengan policy yang membatasi akses pada folder UUID pemilik.
 
-Gunakan halaman Issues pada repositori GitHub untuk melaporkan masalah aplikasi atau mengusulkan peningkatan. Jangan sertakan kata sandi, token, kunci rahasia, alamat email pribadi, atau isi catatan keuangan saat membuat laporan. Untuk laporan kerentanan keamanan, hindari memublikasikan detail eksploitasi atau data pengguna di issue publik.
+File JSON yang diunduh dari aplikasi berisi snapshot transaksi dan ID referensi lampiran, bukan isi file struk. Karena itu JSON bukan backup lengkap. Untuk pemulihan penuh, database dan bucket Storage harus dicadangkan secara terpisah. Lihat [panduan backup dan pemulihan](docs/backup-and-recovery.md).
 
----
+Salinan lokal pada browser membantu aplikasi ketika koneksi terputus, tetapi bukan pengganti backup. Hindari menggunakan Kantong dari perangkat publik dan jangan membagikan file cadangan karena dapat memuat catatan keuangan yang dapat dibaca.
 
-Kantong · Pencatat keuangan pribadi
+## Setup dan migrasi
+
+Untuk project Supabase baru atau project Kantong yang sudah digunakan, ikuti [panduan setup Supabase](docs/setup-supabase.md).
+
+Lampiran dari versi lama dapat dipindahkan dari PostgreSQL bytea ke Supabase Storage melalui skrip migrasi. Skrip menyediakan dry-run, proses salin/verifikasi, dan penghapusan sumber sebagai langkah terpisah. Jangan jalankan penghapusan sebelum backup dan verifikasi selesai.
+
+## Pengujian
+
+Gunakan Node.js 22 atau lebih baru:
+
+```bash
+node --test tests/*.test.cjs
+```
+
+Pemeriksaan sintaks juga dijalankan oleh GitHub Actions pada setiap push dan pull request.
+
+## Kontribusi
+
+Baca [CONTRIBUTING.md](CONTRIBUTING.md) sebelum mengirim pull request. Untuk laporan kerentanan, ikuti [SECURITY.md](SECURITY.md). Jangan sertakan file struk pengguna, ekspor transaksi, token, atau secret dalam issue dan pull request.
+
+## Lisensi
+
+Kode utama Kantong menggunakan MIT License. Library dan aset vendor di folder `vendor/` tetap tunduk pada lisensi masing-masing yang disertakan bersama file terkait.

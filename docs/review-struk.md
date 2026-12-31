@@ -1,13 +1,31 @@
-# Mencoba struk di Kantong
+# Pengujian struk Kantong
 
-1. Buka branch `fitur/struk-kalkulator` di GitHub. Di folder `supabase-migrations`, buka `20261203_receipts.sql` dan klik **Copy raw file**.
-2. Buka proyek Supabase yang dipakai Kantong. Di **SQL Editor → New query**, tempel isi file dan klik **Run**. Migrasi ini memerlukan tabel `public.user_data` dari instalasi Kantong. Di proyek uji yang baru, jalankan `supabase-schema.sql` terlebih dahulu. Jika memakai proyek uji terpisah, sesuaikan URL dan publishable key di `supabase-config.js` pada salinan lokal.
-3. Buka **Deploy Preview** dari pull request jika Netlify menampilkannya. Untuk mencoba di VS Code, unduh ZIP branch dari GitHub, ekstrak, buka folder berisi `index.html`, lalu jalankan **Open with Live Server**. Situs ini tidak memerlukan proses build.
-4. Untuk login Google, URL pengembalian harus terdaftar di **Authentication → URL Configuration → Redirect URLs** di Supabase. Tambahkan alamat preview atau alamat lokal yang persis kamu gunakan, termasuk path jika membuka `/index.html`.
-5. Login dengan akun uji. Di **Transaksi → Catat**, pilih **Tambah struk → Kamera** atau **Pilih file**. Periksa nominal sebelum menyimpan. PDF pindai dibaca pada halaman terakhir dan halaman pertama. Untuk hasil buram atau total yang ambigu, nominal bisa diisi manual.
-6. Buka **Kalkulator**, hitung `25.000 − 5.000` dengan tombol angka, lalu pilih **Pakai nominal**. Simpan, muat ulang halaman, lalu buka ikon struk di baris transaksi. Periksa juga pemasukan, ubah struk di transaksi yang sama, lalu hapus transaksi uji.
-7. Coba kamera dari HP menggunakan alamat HTTPS. Izinkan akses saat browser meminta. Di komputer tanpa webcam gunakan **Pilih file**.
+## Project Supabase pengujian
 
-File asli tersimpan di tabel privat `receipts` (maksimal 4 MB per file). Daftar transaksi menyimpan ID struk. Mengganti atau menghapus transaksi akan menghapus struk lama setelah perubahan tersimpan di server. Unduh file yang ingin disimpan sebelum menghapus transaksi. Cadangan JSON hanya menyertakan catatan dan referensi. Mengembalikan JSON setelah penghapusan tidak mengembalikan file struk.
+1. Buat project pengujian terpisah.
+2. Jalankan `supabase-schema.sql`, `supabase-migrations/20261203_receipts.sql`, lalu `supabase-migrations/20261231_storage_receipts.sql`.
+3. Pada Storage → Buckets, pastikan `receipts` berstatus **Private**, maksimum 4 MB, dan menerima JPEG/PNG/PDF saja.
+4. Isi Project URL dan Publishable Key pada `supabase-config.js` lokal. Jangan gunakan service-role key pada browser.
+5. Daftarkan URL aplikasi pengujian pada Authentication → URL Configuration dan masuk menggunakan akun uji.
 
-Pembaca struk dimuat saat digunakan, dari folder `vendor/receipt`. Versi yang disertakan adalah Tesseract.js dan Tesseract.js Core 7.0.0 serta PDF.js 5.6.205. Lisensi perangkat lunak dan data bahasa ada di folder tersebut.
+## Uji alur lampiran
+
+1. Buka Transaksi → Catat.
+2. Pilih Tambah struk, lalu pilih file JPG/PNG/PDF yang memang milikmu atau file sintetis untuk pengujian.
+3. Periksa nominal hasil OCR sebelum menyimpan. OCR dapat salah baca.
+4. Simpan transaksi, muat ulang halaman, buka ikon struk, lalu unduh file.
+5. Coba ganti struk. Pastikan file terbaru terbuka dan file lama dibersihkan setelah transaksi berhasil disimpan.
+6. Hapus transaksi dengan lampiran dan pastikan object lama dihapus setelah sinkronisasi.
+7. Login dengan akun pengujian kedua. Pastikan akun kedua tidak dapat membaca, mengunduh, mengganti, atau menghapus object milik akun pertama.
+
+Struk baru diunggah ke private Storage. Aplikasi tidak membuat public URL. Transaksi menyimpan ID lampiran dan MIME. Selama periode migrasi, transaksi lama tanpa metadata MIME masih dibaca dari tabel bytea.
+
+## Memindahkan lampiran produksi
+
+Jangan gunakan project pengujian untuk menebak-nebak data produksi. Ikuti urutan backup, dry-run, apply, tes, lalu penghapusan terpisah pada [setup-supabase.md](setup-supabase.md#migrasi-lampiran-lama-bytea-ke-private-storage).
+
+Jangan menghapus tabel bytea lama sebelum semua lampiran terverifikasi dan backup tersedia.
+
+## Lisensi vendor
+
+Pembaca PDF/OCR menggunakan library di `vendor/receipt`. Pertahankan file lisensi yang menyertainya dan baca syarat library sebelum mendistribusikan ulang.

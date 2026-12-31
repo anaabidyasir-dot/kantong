@@ -140,13 +140,24 @@ function receiptPicker(amt, existing) {
   return {panel, get file(){return file;}, get id(){return receiptId;}, get pending(){return pending;}};
 }
 
-function base64Body(file) {
-  return new Promise((resolve,reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result.split(',')[1]);
-    reader.onerror = () => reject(Error('File tidak terbaca.'));
-    reader.readAsDataURL(file);
-  });
+async function loadReceiptBlob(client, owner, transaction) {
+  const storage = window.KantongReceiptStorage;
+  if (transaction.receiptMime && storage) {
+    const path = storage.pathFor(owner, transaction.receipt, transaction.receiptMime);
+    const {data, error} = await client.storage.from(storage.bucket).download(path);
+    if (!error && data) return {blob: data, mime: transaction.receiptMime};
+  }
+
+  // Backward compatibility: read old bytea rows until they have been migrated.
+  const {data, error} = await client.from('receipts').select('mime,body')
+    .eq('owner_id', owner).eq('id', transaction.receipt).single();
+  if (error) throw error;
+  const raw = String(data.body || '');
+  const hex = raw.charCodeAt(0) === 92 && raw[1] === 'x' ? raw.slice(2) : raw;
+  if (!/^(?:[0-9a-f]{2})+$/i.test(hex)) throw new Error('Isi struk lama tidak valid.');
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  return {blob: new Blob([bytes], {type: data.mime}), mime: data.mime};
 }
 
 async function viewReceipt(t) {
@@ -159,18 +170,12 @@ async function viewReceipt(t) {
   let url, pdf;
   onDialogEnd(body, () => {if(url) URL.revokeObjectURL(url); pdf?.destroy();});
   try {
-    const {data,error} = await window.KantongCloud.client.from('receipts').select('mime,body')
-      .eq('owner_id',owner).eq('id',t.receipt).single();
-    if (error) throw error;
+    const {blob, mime} = await loadReceiptBlob(window.KantongCloud.client, owner, t);
     if (!live()) return;
-    const hex = data.body.slice(2);
-    const bytes = new Uint8Array(hex.length / 2);
-    for (let i=0; i<bytes.length; i++) bytes[i] = parseInt(hex.slice(i*2,i*2+2),16);
-    const blob = new Blob([bytes],{type:data.mime});
     url = URL.createObjectURL(blob);
-    const download = h('a',{href:url,download:'struk-'+t.date+'.'+({'image/jpeg':'jpg','image/png':'png','application/pdf':'pdf'}[data.mime])},'Unduh struk');
+    const download = h('a',{href:url,download:'struk-'+t.date+'.'+({'image/jpeg':'jpg','image/png':'png','application/pdf':'pdf'}[mime])},'Unduh struk');
     body.replaceChildren(download);
-    if (data.mime !== 'application/pdf') { body.prepend(h('img',{src:url,alt:'Struk '+t.cat})); return; }
+    if (mime !== 'application/pdf') { body.prepend(h('img',{src:url,alt:'Struk '+t.cat})); return; }
     const {openPdf,paintPage} = await import('./receipt-reader.mjs');
     pdf = await openPdf(blob);
     if (!live()) {await pdf.destroy();return;}
