@@ -211,7 +211,7 @@ test('week tabs and individual day bars work through real Beranda click handlers
   assert.ok(begin>=0&&finish>begin,'Beranda function block must be present');
   vm.runInNewContext("'use strict';\n"+source.slice(begin,finish),context);
   const root=context.V.beranda();
-  const byClass=name=>root.findAll(element=>element.className.split(/\\s+/).includes(name));
+  const byClass=name=>root.findAll(element=>element.className.split(/\s+/).includes(name));
   const tab=week=>byClass('week-tab').find(element=>element.textContent==='Pekan '+week);
 
   tab(2).click();
