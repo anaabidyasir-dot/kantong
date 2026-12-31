@@ -49,7 +49,31 @@ export function parseArguments(argv) {
 }
 
 function headers(key, extra = {}) {
-  return {apikey: key, Authorization: 'Bearer ' + key, ...extra};
+  // New sb_secret keys are accepted through apikey only. Legacy service_role
+  // JWT keys also use a Bearer header for backwards-compatible API gateways.
+  return key.startsWith('sb_secret_')
+    ? {apikey: key, ...extra}
+    : {apikey: key, Authorization: 'Bearer ' + key, ...extra};
+}
+
+function assertServerKey(key) {
+  if (key.startsWith('sb_secret_')) return;
+  if (key.startsWith('sb_publishable_')) {
+    throw new Error('Publishable Key tidak memiliki hak admin. Gunakan Secret Key server-side.');
+  }
+  const segments = key.split('.');
+  if (segments.length !== 3) {
+    throw new Error('Gunakan Supabase Secret Key (sb_secret_...) atau legacy service_role JWT.');
+  }
+  let claims;
+  try {
+    claims = JSON.parse(Buffer.from(segments[1], 'base64url').toString('utf8'));
+  } catch (_) {
+    throw new Error('Format legacy key tidak valid.');
+  }
+  if (claims.role !== 'service_role') {
+    throw new Error('JWT yang diberikan bukan service_role. Jangan gunakan anon key.');
+  }
 }
 
 function encodePath(path) {
@@ -159,14 +183,12 @@ async function deleteLegacyRow(baseUrl, key, row) {
 async function main() {
   const {apply, deleteLegacy} = parseArguments(process.argv.slice(2));
   const baseUrl = String(process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+  const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 
   if (!/^https:\/\//i.test(baseUrl) || !key || key.length < 20) {
-    throw new Error('Isi SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY di environment lokal.');
+    throw new Error('Isi SUPABASE_URL dan SUPABASE_SECRET_KEY di environment lokal.');
   }
-  if (/sb_publishable_|sb_secret_/i.test(key)) {
-    throw new Error('Skrip admin ini memerlukan service_role key; jangan gunakan key frontend.');
-  }
+  assertServerKey(key);
 
   console.log(apply
     ? 'APPLY: file akan disalin dan diverifikasi di private Storage.'

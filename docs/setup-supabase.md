@@ -38,7 +38,7 @@ Migrasi memerlukan Node.js 22 atau lebih baru dan tidak memerlukan package tamba
 
 1. Buat backup database dan file terlebih dahulu. Pastikan backup dapat dibuka atau dipulihkan pada project uji.
 2. Unduh repository ke komputer sendiri. Salin `.env.example` menjadi `.env`.
-3. Isi `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` di file lokal. Service-role key memiliki hak istimewa tinggi: gunakan hanya untuk skrip migrasi lokal, jangan commit dan jangan kirim melalui chat.
+3. Isi `SUPABASE_URL` dan `SUPABASE_SECRET_KEY` di file lokal menggunakan Secret Key baru (`sb_secret_...`). Skrip juga menerima `SUPABASE_SERVICE_ROLE_KEY` sebagai fallback untuk project yang masih memakai key legacy. Keduanya memiliki hak istimewa tinggi: gunakan hanya untuk skrip migrasi lokal, jangan commit, dan jangan kirim melalui chat.
 4. Pastikan `.env` diabaikan Git:
 
    ```powershell
