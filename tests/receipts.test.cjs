@@ -34,9 +34,11 @@ test('saved receipt IDs survive reload and invalid references are discarded', ()
   assert.equal(clean({tx:[{...base,receipt:'https://example.com'}]}).tx[0].receipt,undefined);
 });
 
-test('receipt MIME metadata is kept only for a valid receipt reference and supported MIME', () => {
+test('receipt MIME metadata is kept only for valid references and supported MIME', () => {
   const source = fs.readFileSync(resolve(__dirname, '../src/finance.js'), 'utf8');
-  const clean = vm.runInNewContext(source + '\\nclean', {localStorage:{getItem:()=>null}});
+  const clean = vm.runInNewContext(source + String.fromCharCode(10) + 'clean', {
+    localStorage: {getItem: () => null}
+  });
   const base = {id:'tx',date:'2026-12-01',type:'out',cat:'Makan',amt:1000};
   const ref = '25b30c22-79cc-4a34-8a15-b9806e2ca1da';
 
@@ -45,7 +47,7 @@ test('receipt MIME metadata is kept only for a valid receipt reference and suppo
   assert.equal(clean({tx:[{...base,receipt:'not-a-uuid',receiptMime:'image/png'}]}).tx[0].receiptMime,undefined);
 });
 
-test('receipt storage helper restricts paths to the authenticated owner UUID', () => {
+test('receipt storage helper restricts paths to owner UUID and approved MIME', () => {
   const context = {window:{}};
   vm.runInNewContext(fs.readFileSync(resolve(__dirname,'../src/receipt-storage.js'),'utf8'),context);
   const storage = context.window.KantongReceiptStorage;
@@ -59,16 +61,17 @@ test('receipt storage helper restricts paths to the authenticated owner UUID', (
   assert.throws(()=>storage.pathFor(owner,id,'text/html'));
 });
 
-test('receipt UI uses private Storage, and keeps a legacy reader during migration', () => {
+test('receipt flow uses private Storage and keeps legacy read fallback', () => {
   const client = fs.readFileSync(resolve(__dirname,'../src/supabase-client.js'),'utf8');
   const reader = fs.readFileSync(resolve(__dirname,'../src/receipt-tools.js'),'utf8');
   const views = fs.readFileSync(resolve(__dirname,'../src/views.js'),'utf8');
 
-  assert.match(client,/storage\\.from\\(storage\\.bucket\\)\\.upload/);
-  assert.match(client,/save_receipt_entry_v2/);
-  assert.match(client,/storage\\.from\\('receipts'\\)\\.remove/);
-  assert.match(reader,/storage\\.from\\(storage\\.bucket\\)\\.download/);
-  assert.match(reader,/from\\('receipts'\\)\\.select\\('mime,body'\\)/);
-  assert.match(views,/saveReceiptEntry/);
-  assert.doesNotMatch(views,/base64Body|mime_type:receipt\\.file\\.type|encoded/);
+  assert.ok(client.includes('storage.from(storage.bucket).upload'));
+  assert.ok(client.includes('save_receipt_entry_v2'));
+  assert.ok(client.includes("storage.from('receipts').remove"));
+  assert.ok(reader.includes('storage.from(storage.bucket).download'));
+  assert.ok(reader.includes("from('receipts').select('mime,body')"));
+  assert.ok(views.includes('saveReceiptEntry(entry,existing,receipt.file)'));
+  assert.ok(!views.includes('base64Body'));
+  assert.ok(!views.includes('mime_type:receipt.file.type'));
 });

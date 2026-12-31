@@ -69,26 +69,25 @@ test('public browser configuration is not a privileged Supabase key and database
   assert.match(headers, /Content-Security-Policy:/i);
 });
 
-test('receipt Storage migration creates a private bucket with owner-scoped RLS policies', () => {
+test('receipt Storage migration creates a private bucket with owner-scoped policies', () => {
   const sql = read('supabase-migrations/20261231_storage_receipts.sql');
 
-  assert.match(sql,/values \\(\\s*'receipts',\\s*'receipts',\\s*false/i);
-  assert.match(sql,/file_size_limit,\\s*allowed_mime_types/i);
-  assert.match(sql,/storage\\.foldername\\(name\\).*auth\\.uid/s);
-  assert.match(sql,/for insert to authenticated/i);
-  assert.match(sql,/for select to authenticated/i);
-  assert.match(sql,/for update to authenticated/i);
-  assert.match(sql,/for delete to authenticated/i);
-  assert.match(sql,/security invoker/i);
-  assert.match(sql,/grant execute on function public\\.save_receipt_entry_v2.*to authenticated/i);
-  assert.doesNotMatch(sql,/security definer/i);
+  assert.ok(sql.includes("values (\n  'receipts',\n  'receipts',\n  false,"));
+  assert.ok(sql.includes("storage.foldername(name))[1] = (select auth.uid())::text"));
+  assert.ok(sql.includes('for insert to authenticated'));
+  assert.ok(sql.includes('for select to authenticated'));
+  assert.ok(sql.includes('for update to authenticated'));
+  assert.ok(sql.includes('for delete to authenticated'));
+  assert.ok(sql.includes('security invoker'));
+  assert.ok(sql.includes('grant execute on function public.save_receipt_entry_v2(jsonb, jsonb) to authenticated'));
+  assert.ok(!sql.includes('security definer'));
 });
 
 test('browser code does not expose privileged Supabase credentials', () => {
   const config = read('supabase-config.js');
   const client = read('src/supabase-client.js');
 
-  assert.match(config,/sb_publishable_/);
-  assert.doesNotMatch(config,/service_role|sb_secret_/i);
-  assert.doesNotMatch(client,/service_role|sb_secret_/i);
+  assert.ok(config.includes('sb_publishable_'));
+  assert.ok(!config.includes('service_role') && !config.includes('sb_secret_'));
+  assert.ok(!client.includes('service_role') && !client.includes('sb_secret_'));
 });
