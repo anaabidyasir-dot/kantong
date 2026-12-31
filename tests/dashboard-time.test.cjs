@@ -88,7 +88,7 @@ test('each daily bar opens a time chart for that date and a dismissible first-us
   const views = read('src/views.js');
   assert.match(views, /daily-bar-item/);
   assert.match(views, /selectedDate=day.date;chartMode='line'/);
-  assert.match(views, /entry.date===date&&entry.time/);
+  assert.match(views, /aggregateTimedExpenses\(entries,date\)/);
   assert.match(views, /Pilih salah satu batang/);
   assert.match(views, /kantong.week-chart-tip-seen/);
   assert.match(views, /chart-tip-close/);
@@ -137,7 +137,7 @@ test('line chart keeps X and Y axes visible when a selected day has no timed tra
  assert.match(chart,/Jam transaksi/);
  assert.match(chart,/Nominal/);
  assert.match(chart,/chart-no-data/);
- assert.doesNotMatch(chart,/if\(!points\.length\)\{[\s\S]*return wrapper/);
+  assert.ok(chart.indexOf("const svg=sv('svg'") < chart.indexOf('if(!points.length)'), 'axes must be created before the no-data message');
 });
 test('Atur jam label is centered and its clock icon is independently positioned',()=>{
  const css=read('styles/dashboard-refinements.css');
