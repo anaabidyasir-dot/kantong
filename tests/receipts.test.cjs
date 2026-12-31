@@ -75,3 +75,11 @@ test('receipt flow uses private Storage and keeps legacy read fallback', () => {
   assert.ok(!views.includes('base64Body'));
   assert.ok(!views.includes('mime_type:receipt.file.type'));
 });
+
+test('receipt cleanup accepts only a UUID file name and supported extension', () => {
+  const source = fs.readFileSync(resolve(__dirname,'../src/supabase-client.js'),'utf8');
+  assert.ok(source.includes('function isReceiptUuid(value)'));
+  assert.ok(source.includes("['jpg', 'png', 'pdf'].includes(extension)"));
+  assert.ok(source.includes("path.startsWith(prefix)"));
+  assert.ok(!source.includes("[0-9a-f-]{36}\\\\."));
+});

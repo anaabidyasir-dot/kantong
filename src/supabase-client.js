@@ -57,14 +57,27 @@
     localStorage.setItem(pendingReceiptDeleteKey(userId), JSON.stringify(merged));
   }
 
+  function isReceiptUuid(value) {
+    const parts = String(value || '').split('-');
+    const lengths = [8, 4, 4, 4, 12];
+    return parts.length === lengths.length && parts.every((part, index) =>
+      part.length === lengths[index] && /^[0-9a-f]+$/i.test(part)
+    );
+  }
+
   async function flushReceiptDeletes(userId) {
     const queued = parseJSON(localStorage.getItem(pendingReceiptDeleteKey(userId)));
     if (!Array.isArray(queued) || !queued.length) return;
     const prefix = String(userId).toLowerCase() + '/';
-    const safePaths = queued.filter(path =>
-      typeof path === 'string' && path.startsWith(prefix) &&
-      /^[0-9a-f-]{36}\\.(?:jpg|png|pdf)$/i.test(path.slice(prefix.length))
-    );
+    const safePaths = queued.filter(path => {
+      if (typeof path !== 'string' || !path.startsWith(prefix)) return false;
+      const filename = path.slice(prefix.length);
+      const separator = filename.lastIndexOf('.');
+      if (separator <= 0) return false;
+      const receiptId = filename.slice(0, separator);
+      const extension = filename.slice(separator + 1).toLowerCase();
+      return isReceiptUuid(receiptId) && ['jpg', 'png', 'pdf'].includes(extension);
+    });
     if (!safePaths.length) {
       localStorage.removeItem(pendingReceiptDeleteKey(userId));
       return;
