@@ -1,20 +1,36 @@
-# Arsitektur
+# Arsitektur Kantong
 
-Kantong adalah situs statis tanpa bundler. Script klasik dengan atribut defer dimuat sesuai urutan di index.html: Supabase SDK, konfigurasi, client cloud, autentikasi, model keuangan, tampilan, lalu bootstrap aplikasi. Model dan tampilan berbagi lexical scope global; jangan menambahkan type="module" tanpa menyesuaikan kontraknya.
+Kantong adalah aplikasi statis Vanilla JavaScript, HTML, dan CSS tanpa bundler atau framework. Script klasik dengan atribut `defer` dimuat sesuai urutan di `index.html`; jangan menambahkan `type="module"` ke script lama tanpa mengubah kontrak scope bersama.
 
-- src/finance.js: normalisasi data JSON, validasi, perhitungan saldo, kategori, anggaran, penyimpanan lokal.
-- src/views.js: helper DOM, formulir dialog, halaman, dan komponen akun.
-- src/app.js: routing hash, lifecycle akun, subscription Realtime, dan event global.
-- src/auth.js: autentikasi Supabase dan layar masuk.
-- src/supabase-client.js: akses data keuangan milik pengguna, cache, dan antrean sinkronisasi.
+## Modul utama
 
-CSS dimuat dalam urutan base, auth, components untuk menjaga cascade versi sebelumnya. Logo dan ikon berada di assets. Konfigurasi publik, skema, index dan header tetap berada di root agar deployment lama tidak berubah.
+- `src/finance.js`: normalisasi JSON, validasi data, perhitungan saldo, kategori, anggaran, dan cache lokal.
+- `src/views.js`: komponen DOM, formulir, halaman, transaksi, dan pengaturan akun.
+- `src/app.js`: routing hash, lifecycle autentikasi, dan subscription Realtime.
+- `src/auth.js`: login Google dan tampilan autentikasi.
+- `src/supabase-client.js`: akses database pengguna, antrean sinkronisasi, dan operasi Storage.
+- `src/receipt-storage.js`: validasi ID/MIME serta pembentukan path lampiran.
+- `src/receipt-tools.js`: validasi signature file, kamera, pembaca struk, dan pratinjau.
+- `src/receipt-reader.mjs`: pembacaan PDF dan OCR.
 
-Data keuangan disimpan sebagai snapshot JSON per user_id. RLS adalah batas akses server, bukan validasi frontend. Field tasks lama tetap dipertahankan untuk kompatibilitas backup meskipun tidak ditampilkan. Status kartu anggaran yang dihapus disimpan terpisah dari kategori. Field funded pada tabungan membedakan setoran baru dari setoran lama.
+## Data keuangan
 
-MySpace tidak dimuat, tidak memiliki route, dan API frontend MySpace dihapus. Migrasi historis disimpan; tidak ada operasi destruktif di database lama. Penyimpanan snapshot masih berisiko konflik jika beberapa perangkat menulis bersamaan; perlu strategi konflik server sebelum menganggap sinkronisasi sepenuhnya andal.
+Data keuangan disimpan sebagai satu snapshot JSON per `user_id` dalam `public.user_data`. Row Level Security membatasi akses berdasarkan `auth.uid()`. Cache lokal membantu ketika koneksi terputus, tetapi bukan sumber kebenaran server.
 
-Kantong menggunakan hiddenBudgets sebagai penanda arsip kartu anggaran dan pilihan kategori pengeluaran baru. Laporan historis tetap menggunakan semua kategori. Redirect email dipusatkan pada src/auth-redirect.js dan memerlukan tujuan HTTPS publik.
+Snapshot utuh membuat model sederhana untuk MVP, tetapi dua perangkat yang mengubah akun sama secara bersamaan berpotensi saling menimpa. Hindari pengeditan simultan. Untuk pemakaian yang lebih besar, transaksi perlu dipisah menjadi baris terstruktur dan memakai mekanisme versi atau optimistic concurrency.
 
+## Lampiran struk
 
-Antarmuka masuk menggunakan Google OAuth. Sesi Supabase dipertahankan. Halaman auth-confirm.html dan src/email-confirm.js memproses konfirmasi email melalui client terpisah tanpa menyimpan sesi verifikasi. Status email diambil ulang saat aplikasi dibuka atau tab kembali aktif. Template email dan pembatasan permintaan berada di Supabase.
+Lampiran baru berada di bucket Storage **private** bernama `receipts`. Path berbentuk `<auth.uid()>/<receipt-uuid>.<ext>`; ekstensi hanya `jpg`, `png`, atau `pdf`. Policy `storage.objects` membatasi INSERT, SELECT, UPDATE, dan DELETE pada folder UUID milik pengguna. Bucket membatasi file ke 4 MB dan tipe JPEG, PNG, PDF.
+
+Tabel lama `public.receipts` menyimpan bytea dan dipertahankan sementara untuk membaca struk yang belum dimigrasikan. `save_receipt_entry_v2` hanya memperbarui snapshot transaksi setelah object Storage tersedia. Isi file tidak lagi dikirim sebagai base64 ke PostgreSQL.
+
+Skrip migrasi membaca bytea lama, memvalidasi signature dan ukuran, mengunggah object, mengunduhnya kembali, lalu mencocokkan SHA-256. Baris lama baru boleh dihapus melalui opsi eksplisit setelah transaksi pemilik berhasil diberi metadata MIME. Baris yang gagal dipertahankan.
+
+Penghapusan atau penggantian lampiran baru dimasukkan ke antrean lokal. Setelah snapshot transaksi berhasil tersimpan, aplikasi mencoba menghapus object yang tak lagi dirujuk. Kegagalan jaringan meninggalkan antrean untuk dicoba kembali. Pengelola tetap perlu mengaudit object yatim secara berkala.
+
+## Keamanan dan backup
+
+`supabase-config.js` hanya berisi Project URL dan Publishable Key. Service-role key hanya digunakan oleh skrip migrasi lokal, tidak pernah oleh browser.
+
+Backup JSON aplikasi berisi snapshot transaksi dan ID lampiran, bukan isi file. Pemulihan penuh memerlukan backup database dan bucket Storage secara terpisah. Lihat [backup-and-recovery.md](backup-and-recovery.md).
