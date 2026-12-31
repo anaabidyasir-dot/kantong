@@ -12,3 +12,10 @@ kantong-cadangan-*.json
 node_modules/
 coverage/
 .vscode/
+
+# Local Supabase migration credentials and private exports
+.env
+.env.*
+!.env.example
+receipts-backup/
+supabase-backup/
