@@ -1,13 +1,14 @@
 'use strict';
 
-function updateSavingsEntry(id, amount, date) {
+function updateSavingsEntry(id, amount, date, time) {
   const entry = S.tx.find(item => item.id === id && item.savingsDeposit === true);
   if (!entry) return { error: 'Riwayat setoran tidak ditemukan.' };
 
   const value = num(amount);
   const normalizedDate = dt(date);
-  if (!value || !normalizedDate) {
-    return { error: 'Isi nominal dan tanggal dengan benar.' };
+  const normalizedTime = time === undefined ? tm(entry.time) : tm(time);
+  if (!value || !normalizedDate || (time && !normalizedTime)) {
+    return { error: 'Isi nominal, tanggal, dan jam dengan benar.' };
   }
 
   const goal = S.goals.find(item => item.id === entry.goalId);
@@ -29,6 +30,10 @@ function updateSavingsEntry(id, amount, date) {
 
   entry.amt = value;
   entry.date = normalizedDate;
+  if (time !== undefined) {
+    if (normalizedTime) entry.time = normalizedTime;
+    else delete entry.time;
+  }
   if (goal) {
     goal.saved += delta;
     goal.funded += delta;
