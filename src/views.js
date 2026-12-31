@@ -83,23 +83,19 @@ function openAdd(existing=null,initialType='out'){
   if(receipt.file){
    if(!window.KANTONG_CLOUD_READY){toast('Hubungkan kembali akun sebelum menyimpan struk.','error');return false}
    entry.receipt=receipt.id;
+   entry.receiptMime=receipt.file.type;
    const cloud=window.KantongCloud;
-   toast('Menyimpan transaksi dan struk…');
-   const encoded=await base64Body(receipt.file);
-   await cloud.flushFinance();
+   toast('Mengunggah struk secara privat…');
    if(!owner||window.KANTONG_CURRENT_USER?.id!==owner||!amt.isConnected||!$('#dq').open)return false;
-   if(localStorage.getItem('kantong.v1.pending.'+owner)==='1'){toast('Tunggu sinkronisasi selesai, lalu simpan lagi.','error');return false}
-   const {data,error}=await cloud.client.rpc('save_receipt_entry',{
-    entry,previous_entry:existing,mime_type:receipt.file.type,encoded
-   });
-   if(window.KANTONG_CURRENT_USER?.id!==owner)return false;
-   if(error){
-    if(amt.isConnected)toast(error.code==='40001'?'Transaksi berubah. Buka ulang sebelum mengedit.':'Struk gagal disimpan. Periksa koneksi dan pemasangan fitur struk.','error');
+   try {
+    const saved=await cloud.saveReceiptEntry(entry,existing,receipt.file);
+    if(window.KANTONG_CURRENT_USER?.id!==owner)return false;
+    S=clean(saved);
+    route();toast('Transaksi dan struk disimpan.','success');return true;
+   } catch(error) {
+    if(amt.isConnected)toast(error?.code==='40001'?'Transaksi berubah. Buka ulang sebelum mengedit.':'Struk gagal disimpan. Periksa koneksi atau policy Storage Supabase.','error');
     return false;
    }
-   S=clean(data);
-   try{localStorage.setItem('kantong.v1.user.'+owner,JSON.stringify(S))}catch{}
-   route();toast('Transaksi dan struk disimpan.','success');return true;
   }
   const before=S.tx;
   S.tx=existing?before.map(t=>t.id===entryId?entry:t):[...before,entry];

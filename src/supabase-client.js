@@ -37,6 +37,45 @@
   };
   const localFinanceKey = userId => 'kantong.v1.user.' + userId;
   const pendingFinanceKey = userId => 'kantong.v1.pending.' + userId;
+  const pendingReceiptDeleteKey = userId => 'kantong.v1.receipt-delete.' + userId;
+
+  function queueRemovedReceiptObjects(userId, previous, next) {
+    if (!previous || !Array.isArray(previous.tx) || !Array.isArray(next?.tx)) return;
+    const currentIds = new Set(next.tx.map(item => item && item.receipt).filter(Boolean));
+    const storage = window.KantongReceiptStorage;
+    if (!storage) return;
+    const removed = previous.tx
+      .filter(item => item && item.receipt && item.receiptMime && !currentIds.has(item.receipt))
+      .map(item => {
+        try { return storage.pathFor(userId, item.receipt, item.receiptMime); }
+        catch (_) { return null; }
+      })
+      .filter(Boolean);
+    if (!removed.length) return;
+    const queued = parseJSON(localStorage.getItem(pendingReceiptDeleteKey(userId)));
+    const merged = [...new Set([...(Array.isArray(queued) ? queued : []), ...removed])];
+    localStorage.setItem(pendingReceiptDeleteKey(userId), JSON.stringify(merged));
+  }
+
+  async function flushReceiptDeletes(userId) {
+    const queued = parseJSON(localStorage.getItem(pendingReceiptDeleteKey(userId)));
+    if (!Array.isArray(queued) || !queued.length) return;
+    const prefix = String(userId).toLowerCase() + '/';
+    const safePaths = queued.filter(path =>
+      typeof path === 'string' && path.startsWith(prefix) &&
+      /^[0-9a-f-]{36}\\.(?:jpg|png|pdf)$/i.test(path.slice(prefix.length))
+    );
+    if (!safePaths.length) {
+      localStorage.removeItem(pendingReceiptDeleteKey(userId));
+      return;
+    }
+    for (let index = 0; index < safePaths.length; index += 100) {
+      const batch = safePaths.slice(index, index + 100);
+      const {error} = await client.storage.from('receipts').remove(batch);
+      if (error) throw error;
+    }
+    localStorage.removeItem(pendingReceiptDeleteKey(userId));
+  }
   const lastLocalFinanceWrite = new Map();
   const legacyFinanceMigrationKey = 'kantong.v1.legacy-migration';
   const hasFinance = value => !!value && typeof value === 'object' &&
@@ -51,7 +90,12 @@
   let saveWaiters = [];
 
   let activeFlush=Promise.resolve();
-  function flushFinance(){const run=activeFlush.catch(()=>{}).then(flushOnce);activeFlush=run;return run;}
+  function flushFinance(){
+    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+    const run=activeFlush.catch(()=>{}).then(flushOnce);
+    activeFlush=run;
+    return run;
+  }
   async function flushOnce() {
     if (!pendingFinance || !pendingFinanceUserId) return;
     const snapshot = pendingFinance;
@@ -76,6 +120,8 @@
       if (!pendingFinance || pendingFinanceUserId !== queuedUserId) {
         localStorage.removeItem(pendingFinanceKey(queuedUserId));
       }
+      try { await flushReceiptDeletes(queuedUserId); }
+      catch (cleanupError) { console.warn('Kantong receipt cleanup queued for retry:', cleanupError); }
       waiters.forEach(w => w.resolve());
     } catch (error) {
       if (!pendingFinance) {
@@ -114,6 +160,7 @@
         return cached;
       }
       localStorage.setItem(keyName, JSON.stringify(data.data));
+      flushReceiptDeletes(user.id).catch(error => console.warn('Kantong receipt cleanup retry failed:', error));
       return data.data;
     }
 
@@ -151,6 +198,8 @@
     const userId = window.KANTONG_CURRENT_USER && window.KANTONG_CURRENT_USER.id;
     if (!userId) return Promise.reject(new Error('Tidak ada pengguna yang sedang login.'));
     const snapshot = JSON.parse(JSON.stringify(data));
+    const previous = parseJSON(localStorage.getItem(localFinanceKey(userId)));
+    queueRemovedReceiptObjects(userId, previous, snapshot);
     localStorage.setItem(localFinanceKey(userId), JSON.stringify(snapshot));
     localStorage.setItem(pendingFinanceKey(userId), '1');
 
@@ -178,6 +227,70 @@
     return promise;
   }
 
+  async function saveReceiptEntry(entry, previousEntry, file) {
+    const user = await getUser();
+    const userId = user.id;
+    if (!window.KANTONG_CURRENT_USER || window.KANTONG_CURRENT_USER.id !== userId) {
+      throw new Error('Sesi akun berubah. Muat ulang lalu coba lagi.');
+    }
+    const storage = window.KantongReceiptStorage;
+    if (!storage || !(file instanceof Blob) || !file.size || file.size > storage.maxFileSize) {
+      throw new Error('File struk tidak valid atau melebihi 4 MB.');
+    }
+    const path = storage.pathFor(userId, entry.receipt, file.type);
+
+    await flushFinance();
+    if (localStorage.getItem(pendingFinanceKey(userId)) === '1') {
+      throw new Error('Sinkronisasi sebelumnya belum selesai. Coba lagi setelah koneksi pulih.');
+    }
+
+    const {error: uploadError} = await client.storage.from(storage.bucket).upload(path, file, {
+      cacheControl: '3600',
+      contentType: file.type,
+      upsert: true
+    });
+    if (uploadError) throw uploadError;
+
+    let linked = false;
+    try {
+      const currentUser = await getUser();
+      if (currentUser.id !== userId || window.KANTONG_CURRENT_USER?.id !== userId) {
+        throw new Error('Akun berubah saat struk diunggah. Masuk kembali ke akun asal.');
+      }
+
+      const {data, error} = await client.rpc('save_receipt_entry_v2', {
+        entry,
+        previous_entry: previousEntry || null
+      });
+      if (error) throw error;
+      if (!data || !data.finance || !Array.isArray(data.finance.tx)) {
+        throw new Error('Respons penyimpanan struk tidak sesuai.');
+      }
+
+      // The database now references the Storage object. Never remove it because
+      // a subsequent local-cache write happens to fail.
+      linked = true;
+      const previous = parseJSON(localStorage.getItem(localFinanceKey(userId)));
+      queueRemovedReceiptObjects(userId, previous, data.finance);
+      try {
+        localStorage.setItem(localFinanceKey(userId), JSON.stringify(data.finance));
+        localStorage.removeItem(pendingFinanceKey(userId));
+      } catch (cacheError) {
+        console.warn('Kantong receipt saved but local cache could not be updated:', cacheError);
+      }
+      if (data.updated_at) lastLocalFinanceWrite.set(userId, data.updated_at);
+      try { await flushReceiptDeletes(userId); }
+      catch (cleanupError) { console.warn('Kantong receipt cleanup queued for retry:', cleanupError); }
+      return data.finance;
+    } catch (error) {
+      if (!linked) {
+        const {error: cleanupError} = await client.storage.from(storage.bucket).remove([path]);
+        if (cleanupError) console.warn('Kantong orphan receipt cleanup failed:', cleanupError);
+      }
+      throw error;
+    }
+  }
+
   function subscribeFinance(onChange) {
     const userId = window.KANTONG_CURRENT_USER && window.KANTONG_CURRENT_USER.id;
     if (!userId) return null;
@@ -202,14 +315,17 @@
     getUser,
     loadFinance,
     saveFinance,
+    saveReceiptEntry,
     subscribeFinance,
     flushFinance
   };
 
   window.addEventListener('online', () => {
     const user = window.KANTONG_CURRENT_USER;
-    if (user && pendingFinance && pendingFinanceUserId === user.id) {
+    if (!user) return;
+    if (pendingFinance && pendingFinanceUserId === user.id) {
       flushFinance().catch(error => console.error(error));
     }
+    flushReceiptDeletes(user.id).catch(error => console.warn('Kantong receipt cleanup retry failed:', error));
   });
 })();
