@@ -141,10 +141,10 @@ async function updateTransactionMime(baseUrl, key, row) {
     if (!rows.length || !Array.isArray(rows[0].data?.tx)) return false;
 
     const finance = rows[0].data;
-    const transaction = finance.tx.find(item => item && item.receipt === row.id);
-    if (!transaction) return false;
-    if (transaction.receiptMime === row.mime) return true;
-    transaction.receiptMime = row.mime;
+    const transactions = finance.tx.filter(item => item && item.receipt === row.id);
+    if (!transactions.length) return false;
+    if (transactions.every(item => item.receiptMime === row.mime)) return true;
+    for (const transaction of transactions) transaction.receiptMime = row.mime;
 
     const patchUrl = new URL('/rest/v1/user_data', baseUrl);
     patchUrl.searchParams.set('user_id', 'eq.' + row.owner_id);

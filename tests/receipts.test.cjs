@@ -83,3 +83,12 @@ test('receipt cleanup accepts only a UUID file name and supported extension', ()
   assert.ok(source.includes("path.startsWith(prefix)"));
   assert.ok(!source.includes("[0-9a-f-]{36}\\\\."));
 });
+
+test('Storage deletion waits for pending sync and checks current server references', () => {
+  const source = fs.readFileSync(resolve(__dirname,'../src/supabase-client.js'),'utf8');
+  assert.ok(source.includes("localStorage.getItem(pendingFinanceKey(userId)) === '1'"));
+  assert.ok(source.includes("client.from('user_data').select('data')"));
+  assert.ok(source.includes('const referencedIds = new Set'));
+  assert.ok(source.includes('if (referencedIds.has(receiptId)) pendingPaths.push(path)'));
+  assert.ok(source.includes("localStorage.setItem(pendingReceiptDeleteKey(userId), JSON.stringify(pendingPaths))"));
+});
