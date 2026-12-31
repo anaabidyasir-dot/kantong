@@ -10,6 +10,16 @@ const sameCat=(a,b)=>a.toLocaleLowerCase('id-ID')===b.toLocaleLowerCase('id-ID')
 const uniqueCats=values=>[...new Set(values.map(catName).filter(Boolean))];
 const dt=v=>{if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return '';const d=new Date(v+'T00:00:00');return Number.isNaN(d.getTime())||d.getFullYear()!==Number(v.slice(0,4))||d.getMonth()+1!==Number(v.slice(5,7))||d.getDate()!==Number(v.slice(8,10))?'':v};
 const tm=v=>typeof v==='string'&&/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(v)?v:'';
+function monthWeekRange(month,week){
+ if(typeof month!=='string'||!/^([0-9]{4})-(0[1-9]|1[0-2])$/.test(month)||!Number.isInteger(week)||week<1||week>4)return null;
+ const [year,monthNumber]=month.split('-').map(Number);
+ const monthEnd=new Date(Date.UTC(year,monthNumber,0)).getUTCDate();
+ const firstDay=(week-1)*7+1;
+ const lastDay=week===4?monthEnd:Math.min(week*7,monthEnd);
+ if(firstDay>monthEnd)return null;
+ const iso=day=>month+'-'+String(day).padStart(2,'0');
+ return {start:iso(firstDay),end:iso(lastDay),firstDay,lastDay};
+}
 function clean(d){
  const b=blank();
  if(!d||typeof d!=='object'||Array.isArray(d))return b;
