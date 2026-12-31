@@ -218,3 +218,39 @@ input[type="date"],input[type="time"],input[type="month"] { min-height: 42px; ac
 }
 @media(max-width:380px) { .week-tabs { gap:5px; } .week-tab { font-size:.73rem; } }
 @media(prefers-reduced-motion:reduce) { .chart-tip,.daily-bar-fill { animation:none !important; transition:none !important; } }
+
+
+/* Center the Atur jam label within the full-width field. */
+.time-control { width: 100%; justify-items: stretch; }
+.time-toggle {
+ position: relative;
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ width: 100%;
+ min-height: 46px;
+ padding: .7rem 2.9rem;
+ box-sizing: border-box;
+ text-align: center;
+}
+.time-toggle svg {
+ position: absolute;
+ left: 16px;
+ top: 50%;
+ width: 19px;
+ height: 19px;
+ transform: translateY(-50%);
+}
+.time-setting-panel { width: 100%; max-width: none; box-sizing: border-box; }
+.time-setting-panel input[type="time"] { width: 100%; box-sizing: border-box; }
+.chart-no-data {
+ margin: 0 0 10px;
+ padding: 10px 12px;
+ border: 1px dashed var(--line);
+ border-radius: 10px;
+ background: #f8fbf9;
+ color: var(--mute);
+ font-size: .8rem;
+ line-height: 1.5;
+ text-align: center;
+}
