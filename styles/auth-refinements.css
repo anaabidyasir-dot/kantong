@@ -480,3 +480,38 @@
     transition: none !important;
   }
 }
+
+
+/* Compact sign-in card; one column avoids the empty second grid track. */
+#auth-screen .auth-login-layout {
+  width: min(100%, 780px);
+  min-height: clamp(420px, 66dvh, 560px);
+  grid-template-columns: minmax(0, 1fr);
+  margin-inline: auto;
+}
+#auth-screen .auth-login-form {
+  min-height: 0;
+  padding: clamp(1.25rem, 3.2vw, 2.25rem);
+  gap: clamp(1.4rem, 3.6vh, 2.1rem);
+}
+#auth-screen .auth-login-body {
+  width: min(100%, 520px);
+  margin: auto;
+}
+#auth-screen .auth-google { min-height: 50px; }
+@media (max-width: 760px) {
+  #auth-screen .auth-login-layout {
+    width: min(100%, 520px);
+    min-height: 0;
+  }
+  #auth-screen .auth-login-form {
+    min-height: min(500px, calc(100dvh - 105px));
+    padding: 1.1rem;
+    gap: 1.35rem;
+  }
+  #auth-screen .auth-login-body {
+    width: 100%;
+    margin: auto 0;
+  }
+  #auth-screen .auth-login-body h1 { font-size: clamp(1.8rem, 7vw, 2.1rem); }
+}

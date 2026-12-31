@@ -100,6 +100,7 @@ function editSavingsHistory(entry) {
 
   const amount = moneyInput(current.amt, '100000');
   const date = h('input', { type: 'date', value: current.date, required: '' });
+  const clock = timeControl(current.time || '');
   const goal = S.goals.find(item => item.id === current.goalId);
   const note = goal
     ? 'Setoran untuk target ' + goal.name + '. Perubahan nominal akan menyesuaikan saldo target dan saldo tersedia.'
@@ -108,9 +109,10 @@ function editSavingsHistory(entry) {
   dialogForm('Edit riwayat tabungan', [
     h('p', { class: 'mute sm' }, note),
     fld('Nominal (Rp)', amount),
-    fld('Tanggal', date)
+    fld('Tanggal', date),
+    clock.element
   ], () => {
-    const result = updateSavingsEntry(current.id, amount.value, date.value);
+    const result = updateSavingsEntry(current.id, amount.value, date.value, clock.value());
     if (result.error) {
       toast(result.error, 'error');
       return false;

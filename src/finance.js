@@ -9,6 +9,7 @@ const catName=v=>str(v,50).trim();
 const sameCat=(a,b)=>a.toLocaleLowerCase('id-ID')===b.toLocaleLowerCase('id-ID');
 const uniqueCats=values=>[...new Set(values.map(catName).filter(Boolean))];
 const dt=v=>{if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return '';const d=new Date(v+'T00:00:00');return Number.isNaN(d.getTime())||d.getFullYear()!==Number(v.slice(0,4))||d.getMonth()+1!==Number(v.slice(5,7))||d.getDate()!==Number(v.slice(8,10))?'':v};
+const tm=v=>typeof v==='string'&&/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(v)?v:'';
 function clean(d){
  const b=blank();
  if(!d||typeof d!=='object'||Array.isArray(d))return b;
@@ -17,10 +18,11 @@ function clean(d){
   const type=t.type==='in'?'in':'out';
   const receipt = typeof t.receipt === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(t.receipt) ? {receipt:t.receipt} : {};
   const receiptMeta = receipt.receipt && ['image/jpeg','image/png','application/pdf'].includes(t.receiptMime) ? {receiptMime:t.receiptMime} : {};
+  const time=tm(t.time);
   const rawCategory=catName(t.cat)||'Lainnya';
   const savingsDeposit=t.savingsDeposit===true&&type==='out'&&sameCat(rawCategory,'Tabungan')&&typeof t.goalId==='string'&&!!t.goalId;
   const goalId=savingsDeposit?str(t.goalId,40):'';
-  return{...receipt,...receiptMeta,...(savingsDeposit?{savingsDeposit:true,goalId}:{}),id:str(t.id,40)||'tx-'+i,date:dt(t.date),type,cat:savingsDeposit?'Tabungan':rawCategory,amt:num(t.amt),title:str(t.title,80).trim(),note:str(t.note,240)};
+  return{...receipt,...receiptMeta,...(time?{time}:{}),...(savingsDeposit?{savingsDeposit:true,goalId}:{}),id:str(t.id,40)||'tx-'+i,date:dt(t.date),type,cat:savingsDeposit?'Tabungan':rawCategory,amt:num(t.amt),title:str(t.title,80).trim(),note:str(t.note,240)};
  }).filter(t=>t.date&&t.amt>0);
  if(d.bud&&typeof d.bud==='object'&&!Array.isArray(d.bud))for(const [c,v] of Object.entries(d.bud).slice(0,500)){const name=catName(c);if(name&&num(v)>0)b.bud[name]=num(v)}
  for(const type of ['out','in']){
